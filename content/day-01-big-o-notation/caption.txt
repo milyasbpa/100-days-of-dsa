@@ -1,0 +1,31 @@
+Stop thinking Big-O measures seconds on a clock.
+
+If you run the exact same function on an M3 Max MacBook Pro, it takes 4 milliseconds.
+If you run it on an old 1999 desktop, it takes 4,000 milliseconds.
+
+The computer changed.
+The stopwatch changed.
+The algorithm did NOT change.
+
+Here is the first-principles breakdown of what Big-O actually measures:
+
+1. Operations Over Clocks: Big-O counts fundamental computational operations as input size (N) scales towards infinity (N → ∞).
+2. The 3 Boundaries:
+   • O (Big-O) = The Ceiling. The worst-case guarantee.
+   • Ω (Big-Omega) = The Floor. The best-case lower bound.
+   • Θ (Big-Theta) = The Exact Fit. When worst and best scale identically.
+3. The "Mansion" Principle (Why constants are dropped): If you buy a $10,000,000 mansion, you don't worry about a $5 parking ticket. When N = 1,000,000,000, flat additions and multipliers like 2N + 500 don't change the linear shape of the curve.
+
+Swipe through the carousel below for:
+- 📌 The stopwatch vs operation counter breakdown
+- 📐 The 3 mathematical boundaries (Floor, Ceiling, Tight Bound)
+- 🏢 The "Mansion Principle" of dropping constants
+- 💻 TypeScript code examples for O(1), O(N), O(N²), and O(log N)
+- 📊 The Big-O Speed Hierarchy ladder
+
+---
+💡 Day 1 of #100DaysOfDSA — documenting computer science & algorithm patterns from first principles.
+⭐ Full open-source notes & TypeScript + Java implementations on my GitHub (link in first comment).
+🚀 Actively preparing for Software Engineering roles — open to connections!
+
+#SoftwareEngineering #TypeScript #Java #DataStructures #Algorithms #LeetCode #CodingInterview #TechInterviews #100DaysOfCode #BigO

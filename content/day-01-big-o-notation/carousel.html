@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Day 1: Big-O Complexity</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+  @page {
+    size: 1080px 1350px;
+    margin: 0;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  body {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #000000;
+    color: #ededed;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .slide {
+    width: 1080px;
+    height: 1350px;
+    page-break-after: always;
+    padding: 80px 72px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    background: #000000;
+    background-image: radial-gradient(circle at 50% 0%, #18181b 0%, #000000 70%);
+    overflow: hidden;
+  }
+  /* Top Navigation */
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .series-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 18px;
+    border-radius: 9999px;
+    font-size: 17px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    background: #09090b;
+    color: #a1a1aa;
+    border: 1px solid #27272a;
+  }
+  .phase-tag {
+    font-size: 17px;
+    font-weight: 700;
+    padding: 8px 18px;
+    border-radius: 9999px;
+    background: rgba(0, 112, 243, 0.1);
+    color: #0070f3;
+    border: 1px solid rgba(0, 112, 243, 0.25);
+  }
+  /* Typography */
+  h1 {
+    font-size: 58px;
+    line-height: 1.15;
+    font-weight: 800;
+    color: #ffffff;
+    margin-top: 36px;
+    letter-spacing: -1.8px;
+  }
+  .v-blue { color: #0070f3; }
+  .v-emerald { color: #10b981; }
+  .v-rose { color: #ef4444; }
+  .v-amber { color: #f59e0b; }
+  .v-purple { color: #8b5cf6; }
+  .subtitle {
+    font-size: 25px;
+    color: #a1a1aa;
+    line-height: 1.5;
+    margin-top: 20px;
+    font-weight: 400;
+  }
+  /* Vercel Style Cards */
+  .v-card {
+    background: #09090b;
+    border: 1px solid #27272a;
+    border-radius: 18px;
+    padding: 34px;
+    margin-top: 28px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+  }
+  .v-card-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  /* Grid Layouts */
+  .grid-3 {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 24px;
+  }
+  .item-card {
+    background: #09090b;
+    border: 1px solid #27272a;
+    border-radius: 16px;
+    padding: 22px 26px;
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+  }
+  .symbol-badge {
+    width: 60px;
+    height: 60px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    font-weight: 800;
+    font-family: 'JetBrains Mono', monospace;
+    flex-shrink: 0;
+  }
+  .badge-o { background: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.25); }
+  .badge-omega { background: rgba(16, 185, 129, 0.1); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.25); }
+  .badge-theta { background: rgba(0, 112, 243, 0.1); color: #0070f3; border: 1px solid rgba(0, 112, 243, 0.25); }
+
+  /* Modular Code Cards */
+  .code-cards-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin-top: 26px;
+  }
+  .code-card {
+    background: #09090b;
+    border: 1px solid #27272a;
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .code-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 20px;
+    background: #121216;
+    border-bottom: 1px solid #27272a;
+  }
+  .mini-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 17px;
+    font-weight: 700;
+    padding: 4px 12px;
+    border-radius: 9999px;
+  }
+  .mini-badge.emerald { background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); }
+  .mini-badge.amber { background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); }
+  .mini-badge.rose { background: rgba(239, 68, 68, 0.15); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3); }
+  .mini-badge.blue { background: rgba(0, 112, 243, 0.15); color: #0070f3; border: 1px solid rgba(0, 112, 243, 0.3); }
+
+  .code-card-desc {
+    font-size: 17px;
+    color: #a1a1aa;
+    font-weight: 500;
+  }
+  .code-snippet {
+    margin: 0;
+    padding: 15px 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 19px;
+    line-height: 1.5;
+    white-space: pre !important;
+    color: #ededed;
+    background: #000000;
+  }
+  .kw { color: #f43f5e; font-weight: 600; }
+  .fn { color: #0070f3; }
+  .var { color: #e4e4e7; }
+  .num { color: #a78bfa; }
+  .com { color: #71717a; font-style: italic; }
+
+  /* Ladder Items */
+  .ladder-container {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 24px;
+  }
+  .ladder-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #09090b;
+    border: 1px solid #27272a;
+    border-radius: 14px;
+    padding: 18px 24px;
+  }
+  .ladder-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 25px;
+    font-weight: 700;
+  }
+  .ladder-desc {
+    font-size: 19px;
+    color: #a1a1aa;
+  }
+  /* Footer */
+  .footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid #27272a;
+    padding-top: 22px;
+    font-size: 19px;
+    color: #71717a;
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+
+  <!-- SLIDE 1: Cover -->
+  <div class="slide">
+    <div class="top-bar">
+      <span class="series-tag">⚡ Day 01 of 100</span>
+      <span class="phase-tag">Complexity Analysis</span>
+    </div>
+    <div>
+      <h1>Stop Thinking Big-O Measures <span class="v-rose">"Time"</span></h1>
+      <p class="subtitle">Why seconds on a stopwatch lie, and how senior software engineers actually measure algorithm efficiency.</p>
+
+      <div class="v-card">
+        <div class="v-card-title">⏱️ The Stopwatch Fallacy</div>
+        <p style="font-size: 23px; color: #a1a1aa; line-height: 1.6;">
+          Run the exact same function on an <strong>M3 Max MacBook</strong>: <span class="v-emerald">4 ms</span>.<br>
+          Run it on an old <strong>Pentium PC</strong>: <span class="v-rose">4,000 ms</span>.<br><br>
+          The hardware changed. The clock time changed.<br>
+          <strong style="color: #ffffff;">The algorithm did NOT change.</strong>
+        </p>
+      </div>
+
+      <div class="v-card" style="margin-top: 20px; background: rgba(0, 112, 243, 0.05); border-color: rgba(0, 112, 243, 0.2);">
+        <p style="font-size: 23px; color: #ededed; line-height: 1.6;">
+          💡 <strong>First-Principles Truth:</strong><br>
+          Big-O does not measure seconds. It counts <strong class="v-blue">computational operations</strong> as input size <strong class="v-amber">N scales towards infinity</strong>.
+        </p>
+      </div>
+    </div>
+    <div class="footer">
+      <span>Ilyas • #100DaysOfDSA</span>
+      <span>Swipe Next → (1/5)</span>
+    </div>
+  </div>
+
+  <!-- SLIDE 2: The Three Boundaries -->
+  <div class="slide">
+    <div class="top-bar">
+      <span class="series-tag">⚡ Asymptotic Notation</span>
+      <span class="phase-tag">Floor, Ceiling & Bound</span>
+    </div>
+    <div>
+      <h1 style="font-size: 52px;">The 3 Mathematical <span class="v-blue">Boundaries</span></h1>
+      <p class="subtitle">Why interviewers obsess over Big-O instead of Big-Omega or Big-Theta:</p>
+
+      <div class="grid-3">
+        <!-- Big-O -->
+        <div class="item-card">
+          <div class="symbol-badge badge-o">O</div>
+          <div>
+            <div style="font-size: 23px; font-weight: 700; color: #ef4444;">Big-O: The Ceiling (Upper Bound)</div>
+            <p style="font-size: 19px; color: #a1a1aa; margin-top: 6px; line-height: 1.5;">
+              <strong>Worst-case guarantee.</strong> The code will NEVER require more operations than this, no matter how nasty the input is.
+            </p>
+          </div>
+        </div>
+
+        <!-- Big-Omega -->
+        <div class="item-card">
+          <div class="symbol-badge badge-omega">Ω</div>
+          <div>
+            <div style="font-size: 23px; font-weight: 700; color: #10b981;">Big-Ω: The Floor (Lower Bound)</div>
+            <p style="font-size: 19px; color: #a1a1aa; margin-top: 6px; line-height: 1.5;">
+              <strong>Best-case scenario.</strong> The absolute fastest it could possibly finish if you hit maximum luck (e.g., target is at index 0).
+            </p>
+          </div>
+        </div>
+
+        <!-- Big-Theta -->
+        <div class="item-card">
+          <div class="symbol-badge badge-theta">Θ</div>
+          <div>
+            <div style="font-size: 23px; font-weight: 700; color: #0070f3;">Big-Θ: The Tight Bound (Exact)</div>
+            <p style="font-size: 19px; color: #a1a1aa; margin-top: 6px; line-height: 1.5;">
+              <strong>When Upper = Lower.</strong> The algorithm always takes the exact same rate of operations in every scenario.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="footer">
+      <span>Ilyas • #100DaysOfDSA</span>
+      <span>Swipe Next → (2/5)</span>
+    </div>
+  </div>
+
+  <!-- SLIDE 3: Dropping Constants -->
+  <div class="slide">
+    <div class="top-bar">
+      <span class="series-tag">⚡ Math Behind Infinity</span>
+      <span class="phase-tag">Dropping Constants</span>
+    </div>
+    <div>
+      <h1 style="font-size: 50px;">Why <span class="v-rose">O(2N + 500)</span> Becomes Simply <span class="v-emerald">O(N)</span></h1>
+      <p class="subtitle">The "Mansion Principle" of Asymptotic Analysis:</p>
+
+      <div class="v-card">
+        <div class="v-card-title">🏰 The Mansion vs The $5 Parking Ticket</div>
+        <p style="font-size: 23px; color: #a1a1aa; line-height: 1.6;">
+          If you are purchasing a <strong>$10,000,000 mansion</strong>, you don't worry about paying a <strong>$5 parking ticket</strong> at closing.<br><br>
+          In asymptotic notation, as <span class="v-amber">N scales to 1 Billion</span>:
+        </p>
+
+        <div style="margin-top: 18px; background: #000000; border: 1px solid #27272a; border-radius: 12px; padding: 18px 22px; font-family: 'JetBrains Mono', monospace; font-size: 21px; color: #ededed;">
+          • If N = 10 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;→ 2(10) + 500 = 520 (constant dominates)<br>
+          • If N = 1,000,000,000 → 2,000,000,500 ≈ 2 Billion
+        </div>
+      </div>
+
+      <div class="v-card" style="margin-top: 20px; background: rgba(139, 92, 246, 0.05); border-color: rgba(139, 92, 246, 0.25);">
+        <p style="font-size: 23px; color: #ededed; line-height: 1.6;">
+          🎯 <strong>The Golden Rule:</strong><br>
+          We only care about the <strong class="v-purple">shape of the curve</strong> as N explodes, not the multiplier or flat additions.
+        </p>
+      </div>
+    </div>
+    <div class="footer">
+      <span>Ilyas • #100DaysOfDSA</span>
+      <span>Swipe Next → (3/5)</span>
+    </div>
+  </div>
+
+  <!-- SLIDE 4: Code Examples (Vercel Modular Cards) -->
+  <div class="slide">
+    <div class="top-bar">
+      <span class="series-tag">⚡ Code Patterns</span>
+      <span class="phase-tag">TypeScript</span>
+    </div>
+    <div>
+      <h1 style="font-size: 50px;">Spotting Big-O in <span class="v-blue">Real Code</span></h1>
+      <p class="subtitle">Four classic patterns you will encounter in every technical interview:</p>
+
+      <div class="code-cards-grid">
+        <!-- Card 1: O(1) -->
+        <div class="code-card">
+          <div class="code-card-header">
+            <span class="mini-badge emerald">O(1)</span>
+            <span class="code-card-desc">Constant Time — Instant Lookup</span>
+          </div>
+          <pre class="code-snippet"><code><span class="kw">const</span> first = items[<span class="num">0</span>];</code></pre>
+        </div>
+
+        <!-- Card 2: O(N) -->
+        <div class="code-card">
+          <div class="code-card-header">
+            <span class="mini-badge amber">O(N)</span>
+            <span class="code-card-desc">Linear Time — Single Pass Loop</span>
+          </div>
+          <pre class="code-snippet"><code><span class="kw">for</span> (<span class="kw">const</span> item <span class="kw">of</span> items) {
+    console.log(item);
+}</code></pre>
+        </div>
+
+        <!-- Card 3: O(N^2) -->
+        <div class="code-card">
+          <div class="code-card-header">
+            <span class="mini-badge rose">O(N²)</span>
+            <span class="code-card-desc">Quadratic Time — Nested Loops</span>
+          </div>
+          <pre class="code-snippet"><code><span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">0</span>; i &lt; items.length; i++) {
+    <span class="kw">for</span> (<span class="kw">let</span> j = <span class="num">0</span>; j &lt; items.length; j++) {
+        console.log(items[i], items[j]);
+    }
+}</code></pre>
+        </div>
+
+        <!-- Card 4: O(log N) -->
+        <div class="code-card">
+          <div class="code-card-header">
+            <span class="mini-badge blue">O(log N)</span>
+            <span class="code-card-desc">Logarithmic Time — Halving Input</span>
+          </div>
+          <pre class="code-snippet"><code><span class="kw">while</span> (n &gt; <span class="num">1</span>) {
+    n = Math.floor(n / <span class="num">2</span>);
+}</code></pre>
+        </div>
+      </div>
+    </div>
+    <div class="footer">
+      <span>Ilyas • #100DaysOfDSA</span>
+      <span>Swipe Next → (4/5)</span>
+    </div>
+  </div>
+
+  <!-- SLIDE 5: The Speed Ladder -->
+  <div class="slide">
+    <div class="top-bar">
+      <span class="series-tag">⚡ The Speed Ladder</span>
+      <span class="phase-tag">Save for Later</span>
+    </div>
+    <div>
+      <h1 style="font-size: 50px;">The Master <span class="v-emerald">Speed Hierarchy</span></h1>
+      <p class="subtitle">From fastest to slowest. Memorize this order:</p>
+
+      <div class="ladder-container">
+        <div class="ladder-item">
+          <span class="ladder-name v-emerald">O(1)</span>
+          <span class="ladder-desc">Constant — Instant hash lookup / array index</span>
+        </div>
+        <div class="ladder-item">
+          <span class="ladder-name v-blue">O(log N)</span>
+          <span class="ladder-desc">Logarithmic — Binary search / balanced trees</span>
+        </div>
+        <div class="ladder-item">
+          <span class="ladder-name v-amber">O(N)</span>
+          <span class="ladder-desc">Linear — Single loop traversal</span>
+        </div>
+        <div class="ladder-item">
+          <span class="ladder-name v-purple">O(N log N)</span>
+          <span class="ladder-desc">Linearithmic — Merge Sort / Quick Sort</span>
+        </div>
+        <div class="ladder-item">
+          <span class="ladder-name v-rose">O(N²)</span>
+          <span class="ladder-desc">Quadratic — Nested loops (danger zone)</span>
+        </div>
+        <div class="ladder-item" style="border-color: rgba(239, 68, 68, 0.35);">
+          <span class="ladder-name v-rose" style="font-weight: 800;">O(2ᴺ)</span>
+          <span class="ladder-desc" style="color: #ef4444;">Exponential — Brute-force recursion (system crash)</span>
+        </div>
+      </div>
+    </div>
+    <div class="footer">
+      <span>Follow for Daily First-Principles DSA</span>
+      <span style="color: #0070f3;">Save 📌 & Share</span>
+    </div>
+  </div>
+
+</body>
+</html>
