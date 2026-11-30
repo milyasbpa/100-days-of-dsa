@@ -17,3 +17,11 @@ yarn-error.log*
 # Output / Temp
 output/
 templates/sample.html
+
+# Internal Planning & Tooling (Local Only)
+100-days-dsa-strategy-plan.md
+CONTENT_FRAMEWORK.md
+build.py
+contoh-materi-*.md
+datastructures-and-algorithms.pdf
+drafts/
