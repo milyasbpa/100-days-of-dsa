@@ -2,12 +2,11 @@
  * Day 01: Algorithmic Complexity & Big-O Notation
  * Language: Java (OpenJDK 23+)
  * 
- * Demonstrating the primary Big-O time complexity classes:
- * 1. O(1)      - Constant Time
- * 2. O(N)      - Linear Time
- * 3. O(N + M)  - Multiple Inputs (Sequential)
- * 4. O(N^2)    - Quadratic Time (Nested)
- * 5. O(log N)  - Logarithmic Time (Halving)
+ * Demonstrating the 4 primary Big-O time complexity classes from Slide 4:
+ * 1. O(1)      - Constant Time (Instant lookup)
+ * 2. O(N)      - Linear Time (Single pass loop)
+ * 3. O(N^2)    - Quadratic Time (Nested loops)
+ * 4. O(log N)  - Logarithmic Time (Halving input)
  */
 
 import java.util.ArrayList;
@@ -29,13 +28,7 @@ public class ComplexityExamples {
         }
     }
 
-    // 3. O(N + M) - Sequential Loops with different inputs
-    public static void sequentialScan(int[] arrA, int[] arrB) {
-        for (int item : arrA) { /* O(N) */ }
-        for (int item : arrB) { /* O(M) */ }
-    }
-
-    // 4. O(N^2) - Quadratic Time: Nested loops (all pairs comparison)
+    // 3. O(N^2) - Quadratic Time: Nested loops (all pairs comparison)
     public static List<int[]> quadraticAllPairs(int[] items) {
         List<int[]> pairs = new ArrayList<>();
         for (int i = 0; i < items.length; i++) {
@@ -46,12 +39,12 @@ public class ComplexityExamples {
         return pairs;
     }
 
-    // 5. O(log N) - Logarithmic Time: Halving problem space each iteration
+    // 4. O(log N) - Logarithmic Time: Halving problem space each iteration
     public static int countHalves(long n) {
         int steps = 0;
         long current = n;
         while (current > 1) {
-            current = current / 2; // Drops half remaining numbers
+            current = current / 2; // Drops half of the remaining numbers
             steps++;
         }
         return steps;

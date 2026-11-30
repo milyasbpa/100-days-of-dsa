@@ -2,12 +2,11 @@
  * Day 01: Algorithmic Complexity & Big-O Notation
  * Language: TypeScript
  * 
- * Demonstrating the primary Big-O time complexity classes:
- * 1. O(1)      - Constant Time
- * 2. O(N)      - Linear Time
- * 3. O(N + M)  - Multiple Inputs (Sequential)
- * 4. O(N^2)    - Quadratic Time (Nested)
- * 5. O(log N)  - Logarithmic Time (Halving)
+ * Demonstrating the 4 primary Big-O time complexity classes from Slide 4:
+ * 1. O(1)      - Constant Time (Instant lookup)
+ * 2. O(N)      - Linear Time (Single pass loop)
+ * 3. O(N^2)    - Quadratic Time (Nested loops)
+ * 4. O(log N)  - Logarithmic Time (Halving input)
  */
 
 // 1. O(1) - Constant Time: Direct array index lookup
@@ -22,14 +21,7 @@ export function linearScan<T>(items: T[]): void {
     }
 }
 
-// 3. O(N + M) - Sequential Loops with different inputs
-export function sequentialScan<A, B>(arrA: A[], arrB: B[]): void {
-    // Total cost = N operations + M operations = O(N + M)
-    for (const item of arrA) { /* O(N) */ }
-    for (const item of arrB) { /* O(M) */ }
-}
-
-// 4. O(N^2) - Quadratic Time: Nested loops (all pairs comparison)
+// 3. O(N^2) - Quadratic Time: Nested loops (all pairs comparison)
 export function quadraticAllPairs(items: number[]): number[][] {
     const pairs: number[][] = [];
     for (let i = 0; i < items.length; i++) {
@@ -40,12 +32,12 @@ export function quadraticAllPairs(items: number[]): number[][] {
     return pairs;
 }
 
-// 5. O(log N) - Logarithmic Time: Halving problem space each iteration
+// 4. O(log N) - Logarithmic Time: Halving problem space each iteration
 export function countHalves(n: number): number {
     let steps = 0;
     let current = n;
     while (current > 1) {
-        current = Math.floor(current / 2); // Drops half remaining numbers
+        current = Math.floor(current / 2); // Drops half of the remaining numbers
         steps++;
     }
     return steps;
