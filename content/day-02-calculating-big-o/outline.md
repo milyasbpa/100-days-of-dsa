@@ -286,10 +286,10 @@ flowchart TD
 * **Card 2: Dual Implementation Hub**
   * Title: 💻 TypeScript & Java Code
   * Text: Every algorithm pattern is written and verified in both TypeScript and Java: `github.com/milyasbpa/100-days-of-dsa`.
-* **Card 3: Tomorrow's Day 3 Cliffhanger Teaser**
-  * Title: 🔜 Day 03: Space Complexity & Call Stack Trap
-  * Text: Did you know memory follows completely different calculation rules because memory can be reused and freed? We tackle Space Complexity next!
-* **Footer:** `Ilyas • #100DaysOfDSA` | `Follow for Day 3 → (10/10)`
+* **Card 3: Evergreen Series CTA**
+  * Title: 🚀 Follow the `#100DaysOfDSA` Journey
+  * Text: Found this breakdown helpful? **Save** this carousel for your next coding interview, **repost** to help a fellow developer, and **follow** for daily DSA & system fundamentals from first principles!
+* **Footer:** `Ilyas • #100DaysOfDSA` | `Save • Repost • Follow (10/10)`
 
 ---
 
