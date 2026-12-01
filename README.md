@@ -26,7 +26,7 @@ This 100-day journey is built on **First-Principles Thinking**:
 | Day | Topic | Category / Pattern | TypeScript | Java | Visual Carousel |
 | :---: | :--- | :--- | :---: | :---: | :---: |
 | **01** | **Big-O, Big-$\Omega$, Big-$\Theta$ & Dropping Constants** | Asymptotic Analysis | [TS](content/day-01-big-o-notation/complexity_examples.ts) | [Java](content/day-01-big-o-notation/ComplexityExamples.java) | [PDF](content/day-01-big-o-notation/carousel.pdf) |
-| **02** | Visualizing Common Runtimes ($O(1) \to O(2^N)$) | Runtime Curves | Coming Soon | Coming Soon | Coming Soon |
+| **02** | **How to Calculate Time Complexity Line-by-Line (5-Step Decision Tree)** | Algorithm Analysis | [TS](content/day-02-calculating-big-o/calculate_big_o.ts) | [Java](content/day-02-calculating-big-o/CalculateBigO.java) | [PDF](content/day-02-calculating-big-o/carousel.pdf) |
 | **03** | Space vs. Time Complexity: Call Stack vs Memory | Memory Layouts | Coming Soon | Coming Soon | Coming Soon |
 | **04** | Static Arrays vs. Dynamic Arrays (Resizing Physics) | Memory Layouts | Coming Soon | Coming Soon | Coming Soon |
 | **05** | Contains Duplicate (Hash Set vs Array) | LeetCode 217 | Coming Soon | Coming Soon | Coming Soon |

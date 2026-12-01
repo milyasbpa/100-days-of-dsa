@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Day 02: How to Calculate Big-O Line by Line (Top-Down Decision Tree)</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+  @page {
+    size: 1080px 1350px;
+    margin: 0;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  body {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #000000;
+    color: #ededed;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    font-variant-ligatures: none !important;
+    font-feature-settings: "liga" 0 !important;
+  }
+  .slide {
+    width: 1080px;
+    height: 1350px;
+    page-break-after: always;
+    padding: 64px 64px 52px 64px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    background: #000000;
+    background-image: radial-gradient(circle at 50% 0%, #18181b 0%, #000000 70%);
+    overflow: hidden;
+  }
+  /* Top Navigation Bar */
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .series-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 16px;
+    border-radius: 9999px;
+    font-size: 16px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    background: #09090b;
+    color: #a1a1aa;
+    border: 1px solid #27272a;
+  }
+  .phase-tag {
+    font-size: 16px;
+    font-weight: 700;
+    padding: 7px 16px;
+    border-radius: 9999px;
+    background: rgba(0, 112, 243, 0.12);
+    color: #0070f3;
+    border: 1px solid rgba(0, 112, 243, 0.3);
+  }
+
+  /* Headings & Text */
+  h1 {
+    font-size: 50px;
+    line-height: 1.15;
+    font-weight: 800;
+    color: #ffffff;
+    margin-top: 22px;
+    letter-spacing: -1.5px;
+  }
+  .subtitle {
+    font-size: 21px;
+    color: #a1a1aa;
+    line-height: 1.45;
+    margin-top: 12px;
+    font-weight: 400;
+  }
+
+  /* Inline Code */
+  .ic {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.9em;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid #27272a;
+    border-radius: 6px;
+    padding: 1px 6px;
+    color: #f4f4f5;
+  }
+
+  /* Accent Colors */
+  .v-blue { color: #0070f3; }
+  .v-emerald { color: #10b981; }
+  .v-rose { color: #ef4444; }
+  .v-amber { color: #f59e0b; }
+  .v-purple { color: #a855f7; }
+
+  /* Vercel Style Cards */
+  .v-card {
+    background: #09090b;
+    border: 1px solid #27272a;
+    border-radius: 16px;
+    padding: 22px 26px;
+    margin-top: 18px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+  }
+  .v-card-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  /* Code Boxes */
+  .code-box {
+    background: #000000;
+    border: 1px solid #27272a;
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin-top: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 17px;
+    line-height: 1.45;
+    color: #ededed;
+    white-space: pre !important;
+    font-variant-ligatures: none !important;
+    font-feature-settings: "liga" 0 !important;
+  }
+  .kw { color: #f43f5e; font-weight: 600; }
+  .fn { color: #0070f3; }
+  .var { color: #e4e4e7; }
+  .num { color: #a78bfa; }
+  .str { color: #34d399; }
+  .com { color: #71717a; font-style: italic; }
+
+  /* Footer */
+  .footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid #27272a;
+    padding-top: 18px;
+    font-size: 18px;
+    color: #71717a;
+    font-weight: 600;
+  }
+
+  /* Flowchart Styles for Slide 2 */
+  .tree-container {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 18px;
+  }
+  .tree-node {
+    background: #09090b;
+    border: 1px solid #27272a;
+    border-radius: 14px;
+    padding: 14px 20px;
+  }
+  .tree-node-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: #ffffff;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .tree-badge {
+    font-size: 13px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .badge-blue { background: rgba(0, 112, 243, 0.15); color: #0070f3; border: 1px solid rgba(0, 112, 243, 0.3); }
+  .badge-emerald { background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); }
+  .badge-amber { background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); }
+  .badge-rose { background: rgba(239, 68, 68, 0.15); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3); }
+  .badge-purple { background: rgba(168, 85, 247, 0.15); color: #a855f7; border: 1px solid rgba(168, 85, 247, 0.3); }
+
+  .tree-arrow {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: #52525b;
+    font-size: 17px;
+    font-weight: 600;
+    margin: -4px 0;
+  }
+
+  .grid-3col {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  .mini-node {
+    background: #000000;
+    border: 1px solid #1f1f23;
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  /* Puzzle Cards for Slide 9 */
+  .puzzle-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 16px;
+  }
+  .puzzle-card {
+    background: #09090b;
+    border: 1px solid #27272a;
+    border-radius: 14px;
+    padding: 14px 18px;
+  }
+  .puzzle-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .puzzle-tag {
+    font-size: 15px;
+    font-weight: 700;
+    color: #f59e0b;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .puzzle-q {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    font-weight: 700;
+    color: #0070f3;
+  }
+  .boss-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: rgba(239, 68, 68, 0.18);
+    color: #ef4444;
+    border: 1px solid rgba(239, 68, 68, 0.4);
+    text-transform: uppercase;
+  }
+</style>
+</head>
+<body>
+
+  <!-- ========================================== -->
+  <!-- SLIDE 1: Cover (The Hook & Definition)     -->
+  <!-- ========================================== -->
+  <div class="slide">
+    <div class="top-bar">
+      <span class="series-tag">⚡ Day 02 of 100</span>
+      <span class="phase-tag">The Decision Tree</span>
+    </div>
+    <div>
+      <h1>How to Calculate <span class="v-blue">Time Complexity</span> Line by Line</h1>
+      <p class="subtitle">Stop guessing in technical interviews. Here is the 5-step Top-Down Decision Tree senior engineers use to analyze any code from first principles.</p>
+
+      <div class="v-card" style="margin-top: 28px;">
+        <div class="v-card-title"><span>📐 The First-Principles Definition</span></div>
+        <p style="font-size: 21px; color: #a1a1aa; line-height: 1.6;">
+          Time Complexity is <strong style="color: #ffffff;">NOT</strong> clock time (milliseconds). It is simply counting the <strong style="color: #ffffff;">fundamental operations</strong> executed by the CPU as input <strong style="color: #ffffff;">N</strong> scales towards infinity (<strong style="color: #ffffff;">N &rarr; &infin;</strong>).
+        </p>
+      </div>
+
+      <div class="v-card" style="margin-top: 20px;">
+        <div class="v-card-title"><span>🧠 The Outside-In Method</span></div>
+        <p style="font-size: 21px; color: #a1a1aa; line-height: 1.6;">
+          Don't squint at inner loop counters first. Scan your code from the outside in:
+        </p>
+        <div style="margin-top: 14px; display: flex; flex-direction: column; gap: 10px; font-family: 'JetBrains Mono', monospace; font-size: 18px;">
+          <div><span class="v-blue">Step 1:</span> Function Inputs &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&rarr; 1 Input (N) vs 2 Inputs (A, B)</div>
+          <div><span class="v-emerald">Step 2:</span> Loop Check &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&rarr; No loops = O(1) Constant</div>
+          <div><span class="v-blue">Step 3:</span> Outer Sequential Loops &rarr; ADD them up (+)</div>
+          <div><span class="v-purple">Step 4:</span> Inner Child Loops &nbsp;&nbsp;&nbsp;&nbsp;&rarr; The 3 Concrete Cases</div>
+          <div><span class="v-rose">Step 5:</span> Dominance Filter &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&rarr; Drop constants &amp; weak terms</div>
+        </div>
+      </div>
+    </div>
+    <div class="footer">
+      <span>Ilyas • #100DaysOfDSA</span>
+      <span>Swipe to see the full visual tree &rarr; (1/10)</span>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- SLIDE 2: 🌟 Master Decision Tree Flowchart  -->
+  <!-- ========================================== -->
+  <div class="slide" style="padding: 52px 64px 44px 64px;">
+    <div class="top-bar">
+      <span class="series-tag">The Master Roadmap</span>
+      <span class="phase-tag">📌 Save This Slide</span>
+    </div>
+    <div>
+      <h1 style="font-size: 42px; margin-top: 12px;">The Time Complexity <span class="v-blue">Decision Tree</span></h1>
+      <p class="subtitle" style="margin-top: 6px; font-size: 18px;">Follow the branches top-to-bottom to calculate Big-O for any function.</p>
+
+      <svg viewBox="0 0 952 986" width="952" height="986" xmlns="http://www.w3.org/2000/svg" style="display: block; margin: 14px auto 0 auto; width: 100%; height: auto;">
+        <defs>
+          <!-- Arrowhead Markers -->
+          <marker id="arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#71717a" />
+          </marker>
+          <marker id="arrow-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#10b981" />
+          </marker>
+          <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0070f3" />
+          </marker>
+          <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#a855f7" />
+          </marker>
+          <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#f59e0b" />
+          </marker>
+          <marker id="arrow-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#ef4444" />
+          </marker>
+
+          <!-- Subtle Glow Filters -->
+          <linearGradient id="grad-blue" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#09090b"/>
+            <stop offset="100%" stop-color="#0a1628"/>
+          </linearGradient>
+          <linearGradient id="grad-emerald" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#09090b"/>
+            <stop offset="100%" stop-color="#071f17"/>
+          </linearGradient>
+          <linearGradient id="grad-amber" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#09090b"/>
+            <stop offset="100%" stop-color="#1f1606"/>
+          </linearGradient>
+          <linearGradient id="grad-rose" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#09090b"/>
+            <stop offset="100%" stop-color="#220a0d"/>
+          </linearGradient>
+          <linearGradient id="grad-purple" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#09090b"/>
+            <stop offset="100%" stop-color="#190d26"/>
+          </linearGradient>
+        </defs>
+
+        <!-- ==================== CONNECTORS ==================== -->
+
+        <!-- Step 1 -> Step 2 Diamond -->
+        <line x1="380" y1="86" x2="380" y2="122" stroke="#71717a" stroke-width="2.5" marker-end="url(#arrow-muted)" />
+
+        <!-- Step 2 Diamond -> NO -> O(1) Constant -->
+        <line x1="552" y1="186" x2="664" y2="186" stroke="#10b981" stroke-width="2.5" marker-end="url(#arrow-emerald)" />
+        <rect x="577" y="172" width="54" height="28" rx="14" fill="#062219" stroke="#10b981" stroke-width="1.5" />
+        <text x="604" y="191" text-anchor="middle" fill="#10b981" font-family="'JetBrains Mono', monospace" font-size="13" font-weight="700">NO</text>
+
+        <!-- Step 2 Diamond -> YES -> Step 3 -->
+        <line x1="380" y1="246" x2="380" y2="306" stroke="#0070f3" stroke-width="2.5" marker-end="url(#arrow-blue)" />
+        <rect x="331" y="260" width="98" height="28" rx="14" fill="#071930" stroke="#0070f3" stroke-width="1.5" />
+        <text x="380" y="279" text-anchor="middle" fill="#3b82f6" font-family="'JetBrains Mono', monospace" font-size="12.5" font-weight="700">YES</text>
+
+        <!-- Step 3 -> Step 4 Diamond -->
+        <line x1="380" y1="392" x2="380" y2="424" stroke="#71717a" stroke-width="2.5" marker-end="url(#arrow-muted)" />
+
+        <!-- Step 4 Diamond -> NO (Flat) -> Left Bypass Box -->
+        <path d="M 198 488 L 90 488 Q 76 488 76 502 L 76 632" fill="none" stroke="#0070f3" stroke-width="2.5" marker-end="url(#arrow-blue)" />
+        <rect x="93" y="474" width="84" height="28" rx="14" fill="#071930" stroke="#0070f3" stroke-width="1.5" />
+        <text x="135" y="493" text-anchor="middle" fill="#3b82f6" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="700">NO (Flat)</text>
+
+        <!-- Left Bypass Box -> Step 5 (Left side) -->
+        <path d="M 76 742 L 76 862 Q 76 876 90 876 L 172 876" fill="none" stroke="#0070f3" stroke-width="2.5" marker-end="url(#arrow-blue)" />
+
+        <!-- Step 4 Diamond -> YES (Nested) -> 3-Way Fork Bus -->
+        <line x1="380" y1="548" x2="380" y2="594" stroke="#a855f7" stroke-width="2.5" />
+        <rect x="320" y="556" width="120" height="28" rx="14" fill="#1b0e2a" stroke="#a855f7" stroke-width="1.5" />
+        <text x="380" y="575" text-anchor="middle" fill="#c084fc" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="700">YES (Nested)</text>
+
+        <!-- Horizontal Distribution Bus y=594 (x=296..820) -->
+        <path d="M 296 632 L 296 606 Q 296 594 308 594 L 808 594 Q 820 594 820 606 L 820 632" fill="none" stroke="#a855f7" stroke-width="2.5" />
+        <!-- Arrowheads for the 3 branches -->
+        <line x1="296" y1="610" x2="296" y2="632" stroke="#10b981" stroke-width="2.5" marker-end="url(#arrow-emerald)" />
+        <line x1="558" y1="594" x2="558" y2="632" stroke="#f59e0b" stroke-width="2.5" marker-end="url(#arrow-amber)" />
+        <line x1="820" y1="610" x2="820" y2="632" stroke="#ef4444" stroke-width="2.5" marker-end="url(#arrow-rose)" />
+
+        <!-- Convergence Bus from 3 Nested Cases -> Step 5 -->
+        <path d="M 296 762 L 296 784 Q 296 796 308 796 L 808 796 Q 820 796 820 784 L 820 762" fill="none" stroke="#71717a" stroke-width="2.5" />
+        <line x1="558" y1="762" x2="558" y2="822" stroke="#71717a" stroke-width="2.5" marker-end="url(#arrow-muted)" />
+
+        <!-- Step 5 -> Final Big-O Pill -->
+        <line x1="558" y1="918" x2="558" y2="940" stroke="#10b981" stroke-width="2.5" marker-end="url(#arrow-emerald)" />
+
+
+        <!-- ==================== NODES ==================== -->
+
+        <!-- NODE 1: STEP 1 Dynamic Inputs -->
+        <g>
+          <rect x="148" y="8" width="464" height="78" rx="16" fill="url(#grad-blue)" stroke="#0070f3" stroke-width="2" />
+          <rect x="168" y="21" width="70" height="22" rx="6" fill="rgba(0, 112, 243, 0.2)" stroke="#0070f3" stroke-width="1" />
+          <text x="203" y="36" text-anchor="middle" fill="#60a5fa" font-family="'JetBrains Mono', monospace" font-size="11.5" font-weight="700">STEP 1</text>
+          <text x="250" y="38" fill="#ffffff" font-family="'Plus Jakarta Sans', sans-serif" font-size="18" font-weight="800">Check Dynamic Inputs (Signature)</text>
+          <text x="168" y="68" fill="#a1a1aa" font-family="'Plus Jakarta Sans', sans-serif" font-size="15">1 input &#x2192; <tspan fill="#ffffff" font-weight="700">N</tspan>  |  2 inputs &#x2192; <tspan fill="#ffffff" font-weight="700">A &amp; B</tspan>  (Never assume A = B!)</text>
+        </g>
+
+        <!-- NODE 2: STEP 2 Decision Diamond -->
+        <g>
+          <polygon points="380,126 552,186 380,246 208,186" fill="url(#grad-emerald)" stroke="#10b981" stroke-width="2.2" />
+          <text x="380" y="164" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="700">STEP 2</text>
+          <text x="380" y="189" text-anchor="middle" fill="#ffffff" font-family="'Plus Jakarta Sans', sans-serif" font-size="18" font-weight="800">Are there loops?</text>
+          <text x="380" y="211" text-anchor="middle" fill="#a1a1aa" font-family="'Plus Jakarta Sans', sans-serif" font-size="13">(or hidden .sort / recursion)</text>
+        </g>
+
+        <!-- NODE 2-NO: O(1) Constant Terminal Box -->
+        <g>
+          <rect x="672" y="132" width="272" height="108" rx="16" fill="url(#grad-emerald)" stroke="#10b981" stroke-width="2.2" />
+          <rect x="690" y="146" width="132" height="22" rx="6" fill="rgba(16, 185, 129, 0.2)" stroke="#10b981" stroke-width="1" />
+          <text x="756" y="161" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="700">DONE &#x2022; CONSTANT</text>
+          <text x="690" y="201" fill="#10b981" font-family="'JetBrains Mono', monospace" font-size="28" font-weight="800">O(1)</text>
+          <text x="690" y="225" fill="#d4d4d8" font-family="'Plus Jakarta Sans', sans-serif" font-size="14">Direct math, index, hash map</text>
+        </g>
+
+        <!-- NODE 3: STEP 3 Outer / Sequential Loops -->
+        <g>
+          <rect x="132" y="314" width="496" height="78" rx="16" fill="url(#grad-blue)" stroke="#0070f3" stroke-width="2" />
+          <rect x="152" y="327" width="70" height="22" rx="6" fill="rgba(0, 112, 243, 0.2)" stroke="#0070f3" stroke-width="1" />
+          <text x="187" y="342" text-anchor="middle" fill="#60a5fa" font-family="'JetBrains Mono', monospace" font-size="11.5" font-weight="700">STEP 3</text>
+          <text x="234" y="344" fill="#ffffff" font-family="'Plus Jakarta Sans', sans-serif" font-size="18" font-weight="800">Outer / Sequential Loops &#x2192; ADD (+)</text>
+          <text x="152" y="374" fill="#a1a1aa" font-family="'Plus Jakarta Sans', sans-serif" font-size="15">Same array: <tspan fill="#ffffff" font-weight="700">N + N = 2N</tspan>  |  Two arrays: <tspan fill="#ffffff" font-weight="700">A + B</tspan>  (Never multiply!)</text>
+        </g>
+
+        <!-- NODE 4: STEP 4 Decision Diamond -->
+        <g>
+          <polygon points="380,428 562,488 380,548 198,488" fill="url(#grad-purple)" stroke="#a855f7" stroke-width="2.2" />
+          <text x="380" y="466" text-anchor="middle" fill="#c084fc" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="700">STEP 4</text>
+          <text x="380" y="490" text-anchor="middle" fill="#ffffff" font-family="'Plus Jakarta Sans', sans-serif" font-size="17.5" font-weight="800">Inner child loop</text>
+          <text x="380" y="511" text-anchor="middle" fill="#ffffff" font-family="'Plus Jakarta Sans', sans-serif" font-size="17.5" font-weight="800">inside any loop?</text>
+        </g>
+
+        <!-- NODE 4-NO: Left Sequential Bypass Box -->
+        <g>
+          <rect x="8" y="640" width="136" height="102" rx="14" fill="url(#grad-blue)" stroke="#0070f3" stroke-width="1.8" />
+          <text x="76" y="667" text-anchor="middle" fill="#e4e4e7" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="700">Sequential Only</text>
+          <text x="76" y="687" text-anchor="middle" fill="#a1a1aa" font-family="'Plus Jakarta Sans', sans-serif" font-size="12.5">Keep sum (+)</text>
+          <rect x="18" y="700" width="116" height="28" rx="8" fill="rgba(0, 112, 243, 0.2)" stroke="#0070f3" stroke-width="1" />
+          <text x="76" y="719" text-anchor="middle" fill="#60a5fa" font-family="'JetBrains Mono', monospace" font-size="13" font-weight="700">O(N) / O(A+B)</text>
+        </g>
+
+        <!-- NODE 4-YES Case 1: Pointer Never Resets -->
+        <g>
+          <rect x="174" y="640" width="244" height="122" rx="14" fill="url(#grad-emerald)" stroke="#10b981" stroke-width="2" />
+          <text x="296" y="668" text-anchor="middle" fill="#ffffff" font-family="'Plus Jakarta Sans', sans-serif" font-size="16" font-weight="800">Pointer NEVER Resets</text>
+          <text x="296" y="690" text-anchor="middle" fill="#a1a1aa" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5">Two Pointers / Sliding Window</text>
+          <text x="296" y="709" text-anchor="middle" fill="#71717a" font-family="'JetBrains Mono', monospace" font-size="12">N + N = 2N total steps</text>
+          <rect x="206" y="720" width="180" height="30" rx="8" fill="rgba(16, 185, 129, 0.2)" stroke="#10b981" stroke-width="1.2" />
+          <text x="296" y="740" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', monospace" font-size="14.5" font-weight="800">O(N) Amortized</text>
+        </g>
+
+        <!-- NODE 4-YES Case 2: Child Loop Halves -->
+        <g>
+          <rect x="436" y="640" width="244" height="122" rx="14" fill="url(#grad-amber)" stroke="#f59e0b" stroke-width="2" />
+          <text x="558" y="668" text-anchor="middle" fill="#ffffff" font-family="'Plus Jakarta Sans', sans-serif" font-size="16" font-weight="800">Resets + Halves (/ 2)</text>
+          <text x="558" y="690" text-anchor="middle" fill="#a1a1aa" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5">Inner cuts space in half</text>
+          <text x="558" y="709" text-anchor="middle" fill="#71717a" font-family="'JetBrains Mono', monospace" font-size="12">temp = floor(temp / 2)</text>
+          <rect x="468" y="720" width="180" height="30" rx="8" fill="rgba(245, 158, 11, 0.2)" stroke="#f59e0b" stroke-width="1.2" />
+          <text x="558" y="740" text-anchor="middle" fill="#fbbf24" font-family="'JetBrains Mono', monospace" font-size="14.5" font-weight="800">O(N log N)</text>
+        </g>
+
+        <!-- NODE 4-YES Case 3: Resets to 0 -->
+        <g>
+          <rect x="698" y="640" width="244" height="122" rx="14" fill="url(#grad-rose)" stroke="#ef4444" stroke-width="2" />
+          <text x="820" y="668" text-anchor="middle" fill="#ffffff" font-family="'Plus Jakarta Sans', sans-serif" font-size="16" font-weight="800">Resets to 0 (No Halve)</text>
+          <text x="820" y="690" text-anchor="middle" fill="#a1a1aa" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5">Full nested linear steps</text>
+          <text x="820" y="709" text-anchor="middle" fill="#71717a" font-family="'JetBrains Mono', monospace" font-size="12">for i (N) &#x00D7; for j (N)</text>
+          <rect x="720" y="720" width="200" height="30" rx="8" fill="rgba(239, 68, 68, 0.2)" stroke="#ef4444" stroke-width="1.2" />
+          <text x="820" y="740" text-anchor="middle" fill="#f87171" font-family="'JetBrains Mono', monospace" font-size="14.5" font-weight="800">O(N&#x00B2;) or O(A&#x00D7;B)</text>
+        </g>
+
+        <!-- NODE 5: STEP 5 Dominance Filter -->
+        <g>
+          <rect x="180" y="830" width="762" height="88" rx="16" fill="url(#grad-rose)" stroke="#ef4444" stroke-width="2" />
+          <rect x="200" y="844" width="72" height="22" rx="6" fill="rgba(239, 68, 68, 0.2)" stroke="#ef4444" stroke-width="1" />
+          <text x="236" y="859" text-anchor="middle" fill="#f87171" font-family="'JetBrains Mono', monospace" font-size="11.5" font-weight="700">STEP 5</text>
+          <text x="284" y="861" fill="#ffffff" font-family="'Plus Jakarta Sans', sans-serif" font-size="18.5" font-weight="800">Dominance Filter (Final Simplification)</text>
+          <text x="200" y="894" fill="#d4d4d8" font-family="'Plus Jakarta Sans', sans-serif" font-size="15.5">1. Drop constants: <tspan fill="#ffffff" font-family="'JetBrains Mono', monospace" font-weight="700">2N &#x2192; O(N)</tspan>   |   2. Keep heaviest term: <tspan fill="#ffffff" font-family="'JetBrains Mono', monospace" font-weight="700">N&#x00B2; + N &#x2192; O(N&#x00B2;)</tspan></text>
+        </g>
+
+        <!-- FINAL RESULT PILL -->
+        <g>
+          <rect x="418" y="948" width="280" height="34" rx="17" fill="rgba(16, 185, 129, 0.16)" stroke="#10b981" stroke-width="1.8" />
+          <text x="558" y="970" text-anchor="middle" fill="#34d399" font-family="'Plus Jakarta Sans', sans-serif" font-size="15" font-weight="800">&#x2705; Final Big-O Calculated!</text>
+        </g>
+      </svg>
+    </div>
+    <div class="footer">
+      <span>Ilyas • #100DaysOfDSA</span>
+      <span>Swipe Next for Step 1 &rarr; (2/10)</span>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- SLIDE 3: Step 1 — Dynamic Inputs           -->
+  <!-- ========================================== -->
+  <div class="slide">
+    <div class="top-bar">
+      <span class="series-tag">Step 1 of 5</span>
+      <span class="phase-tag">Input Identification</span>
+    </div>
+    <div>
+      <h1 style="font-size: 48px;">Look at the Signature: <span class="v-blue">Count Dynamic Inputs</span></h1>
+      <p class="subtitle">Before reading a single line of logic, identify how many variables dictate the workload.</p>
+
+      <!-- Card 1 -->
+      <div class="v-card">
+        <div class="v-card-title"><span>1️⃣ Single Dynamic Input &rarr; Label as N</span></div>
+        <p style="font-size: 19px; color: #a1a1aa; line-height: 1.5;">
+          The function operates on one dynamic collection. Scaling depends strictly on <strong style="color: #fff;">N</strong>:
+        </p>
+        <pre class="code-box"><code><span class="kw">function</span> <span class="fn">findMax</span>(nums: <span class="var">number</span>[]): <span class="var">number</span> {
+    <span class="kw">let</span> max = nums[<span class="num">0</span>];
+    <span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">1</span>; i &lt; nums.length; i++) { ... }
+    <span class="kw">return</span> max;
+} <span class="com">// Workload scales strictly with nums.length (N)</span></code></pre>
+      </div>
+
+      <!-- Card 2 -->
+      <div class="v-card" style="margin-top: 18px;">
+        <div class="v-card-title"><span>2️⃣ Multiple Dynamic Inputs &rarr; Label as A and B</span></div>
+        <p style="font-size: 19px; color: #a1a1aa; line-height: 1.5;">
+          The function takes two distinct collections with independent sizes:
+        </p>
+        <pre class="code-box"><code><span class="kw">function</span> <span class="fn">mergeSorted</span>(arrA: <span class="var">number</span>[], arrB: <span class="var">number</span>[]): <span class="var">number</span>[] {
+    <span class="com">// arrA has length A, arrB has length B</span>
+    <span class="com">// Total work will be expressed in terms of A and B!</span>
+}</code></pre>
+      </div>
+
+      <!-- Trap Alert Card -->
+      <div class="v-card" style="margin-top: 18px; border-color: rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.05);">
+        <div class="v-card-title" style="color: #ef4444;"><span>⚠️ Senior Interview Trap</span></div>
+        <p style="font-size: 19px; color: #d4d4d8; line-height: 1.5;">
+          <strong>Never assume A = B!</strong> If an interviewer gives you two separate inputs and you immediately write <strong style="color: #fff;">O(N&sup2;)</strong> or <strong style="color: #fff;">O(N)</strong>, it is an instant red flag. Keep them as <strong style="color: #fff;">O(A + B)</strong> or <strong style="color: #fff;">O(A &times; B)</strong>.
+        </p>
+      </div>
+    </div>
+    <div class="footer">
+      <span>Ilyas • #100DaysOfDSA</span>
+      <span>Swipe Next for Step 2 &rarr; (3/10)</span>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- SLIDE 4: Step 2 — Are There Loops?         -->
+  <!-- ========================================== -->
+  <div class="slide">
+    <div class="top-bar">
+      <span class="series-tag">Step 2 of 5</span>
+      <span class="phase-tag">The Base Check</span>
+    </div>
+    <div>
+      <h1 style="font-size: 46px;">No Iterations? <span class="v-emerald">Instant O(1) Constant Time</span></h1>
+      <p class="subtitle">If execution does NOT repeat based on input size, it executes in constant time: <strong style="color: #fff;">O(1)</strong>. Done!</p>
+
+      <!-- Card 1 -->
+      <div class="v-card" style="padding: 18px 24px; margin-top: 16px;">
+        <div class="v-card-title" style="font-size: 19px;"><span>🧮 Direct Arithmetic &amp; Logic &rarr; O(1)</span></div>
+        <pre class="code-box" style="font-size: 16px; margin-top: 8px;"><code><span class="kw">const</span> mid = Math.<span class="fn">floor</span>((low + high) / <span class="num">2</span>); <span class="com">// Fixed arithmetic: O(1)</span>
+<span class="kw">const</span> isEven = (num % <span class="num">2</span> === <span class="num">0</span>);           <span class="com">// Modulo check: O(1)</span>
+<span class="kw">const</span> total = (n * (n + <span class="num">1</span>)) / <span class="num">2</span>;          <span class="com">// Direct formula: O(1)</span></code></pre>
+      </div>
+
+      <!-- Card 2 -->
+      <div class="v-card" style="padding: 18px 24px; margin-top: 14px;">
+        <div class="v-card-title" style="font-size: 19px;"><span>⚡ Direct Memory &amp; Hash Lookups &rarr; O(1)</span></div>
+        <pre class="code-box" style="font-size: 16px; margin-top: 8px;"><code><span class="kw">const</span> firstItem = arr[<span class="num">0</span>];            <span class="com">// Direct index offset: O(1)</span>
+<span class="kw">const</span> user = userMap.<span class="fn">get</span>(userId);     <span class="com">// Hash map key lookup: O(1)</span>
+userSet.<span class="fn">add</span>(newId);                  <span class="com">// Hash set insertion: O(1)</span></code></pre>
+      </div>
+
+      <!-- Hidden Loops & Recursion Warning -->
+      <div class="v-card" style="padding: 20px 24px; margin-top: 16px; border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.06);">
+        <div class="v-card-title" style="color: #f59e0b; font-size: 19px;"><span>⚠️ Watch Out for Hidden Loops &amp; Recursion</span></div>
+        <p style="font-size: 17px; color: #e4e4e7; line-height: 1.5; margin-bottom: 8px;">
+          No explicit <code class="ic">for</code>/<code class="ic">while</code> does <strong>NOT</strong> always mean <strong>O(1)</strong>:
+        </p>
+        <div style="display: flex; flex-direction: column; gap: 8px; font-size: 17px; color: #d4d4d8; line-height: 1.45;">
+          <div>• <strong style="color: #fff;">Built-in Methods:</strong> Calling <code class="ic">.sort()</code> (<strong class="v-amber">O(N log N)</strong>), <code class="ic">.includes()</code>, or <code class="ic">.slice()</code> (<strong class="v-blue">O(N)</strong>) runs hidden loops under the hood.</div>
+          <div>• <strong style="color: #fff;">Recursion:</strong> Recursive calls create a Call Stack loop <span style="color: #a1a1aa;">(we will cover this in a separate post!)</span>.</div>
+        </div>
+      </div>
+    </div>
+    <div class="footer">
+      <span>Ilyas • #100DaysOfDSA</span>
+      <span>Swipe Next for Step 3 &rarr; (4/10)</span>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- SLIDE 5: Step 3 — Outer / Sequential Loops -->
+  <!-- ========================================== -->
+  <div class="slide">
+    <div class="top-bar">
+      <span class="series-tag">Step 3 of 5</span>
+      <span class="phase-tag">Sequential Path</span>
+    </div>
+    <div>
+      <h1 style="font-size: 48px;">Stacked Loops? <span class="v-blue">ADD Them Up (+)</span></h1>
+      <p class="subtitle">When one loop finishes completely before the next starts, you ADD their operations. Never multiply!</p>
+
+      <!-- Card 1 -->
+      <div class="v-card">
+        <div class="v-card-title"><span>1️⃣ Sequential Loops on the SAME Array (N)</span></div>
+        <p style="font-size: 19px; color: #a1a1aa; line-height: 1.5;">
+          Loop 1 runs <strong style="color: #fff;">N</strong> times. Then Loop 2 runs <strong style="color: #fff;">N</strong> times:
+        </p>
+        <pre class="code-box"><code><span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">0</span>; i &lt; n; i++) { ... } <span class="com">// Runs N times</span>
+<span class="kw">for</span> (<span class="kw">let</span> j = <span class="num">0</span>; j &lt; n; j++) { ... } <span class="com">// Runs N times</span>
+<span class="com">// Total Work = N + N = 2N operations</span>
+<span class="com">// Big-O Rule: Drop constant 2 &rarr; O(N) Linear Time</span></code></pre>
+      </div>
+
+      <!-- Card 2 -->
+      <div class="v-card" style="margin-top: 18px;">
+        <div class="v-card-title"><span>2️⃣ Sequential Loops on DIFFERENT Arrays (A and B)</span></div>
+        <p style="font-size: 19px; color: #a1a1aa; line-height: 1.5;">
+          Loop 1 traverses <code class="ic">arrA</code> (<strong style="color: #fff;">A</strong>), then Loop 2 traverses <code class="ic">arrB</code> (<strong style="color: #fff;">B</strong>):
+        </p>
+        <pre class="code-box"><code><span class="kw">for</span> (<span class="kw">const</span> a <span class="kw">of</span> arrA) { ... } <span class="com">// Runs A times</span>
+<span class="kw">for</span> (<span class="kw">const</span> b <span class="kw">of</span> arrB) { ... } <span class="com">// Runs B times</span>
+<span class="com">// Total Work = A + B operations &rarr; O(A + B)</span>
+<span class="com">// ⚠️ NOT O(N²)! They are separate independent loops!</span></code></pre>
+      </div>
+
+      <!-- Golden Rule Banner -->
+      <div class="v-card" style="margin-top: 18px; border-color: rgba(0, 112, 243, 0.4); background: rgba(0, 112, 243, 0.05);">
+        <div class="v-card-title" style="color: #0070f3;"><span>📐 The Golden Addition Rule</span></div>
+        <p style="font-size: 19px; color: #d4d4d8; line-height: 1.5;">
+          Sequential code blocks run in series. You only multiply when a loop runs <strong>FOR EACH</strong> iteration of another loop (which leads us to Step 4).
+        </p>
+      </div>
+    </div>
+    <div class="footer">
+      <span>Ilyas • #100DaysOfDSA</span>
+      <span>Swipe Next for Step 4 &rarr; (5/10)</span>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- SLIDE 6: Step 4 — Inner Child Loops        -->
+  <!-- ========================================== -->
+  <div class="slide">
+    <div class="top-bar">
+      <span class="series-tag">Step 4 of 5</span>
+      <span class="phase-tag">Inner Child Loops</span>
+    </div>
+    <div>
+      <h1 style="font-size: 44px; margin-top: 16px;">Loop Inside Loop? <span class="v-purple">The 3 Concrete Cases</span></h1>
+      <p class="subtitle" style="margin-top: 8px; font-size: 19px;">Inspect inside the outer loop. Check whether the child pointer resets or halves:</p>
+
+      <!-- Case 1 -->
+      <div class="v-card" style="padding: 14px 20px; margin-top: 12px;">
+        <div class="v-card-title" style="font-size: 17px; margin-bottom: 6px;">
+          <span>1️⃣ Pointer NEVER Resets &rarr; <span class="v-emerald">O(N) Amortized</span></span>
+          <span class="tree-badge badge-emerald">Two Pointers</span>
+        </div>
+        <pre class="code-box" style="font-size: 14.5px; line-height: 1.38; margin-top: 4px; padding: 10px 14px;"><code><span class="kw">let</span> j = <span class="num">0</span>; <span class="com">// Declared outside outer loop!</span>
+<span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">0</span>; i &lt; n; i++) {
+  <span class="kw">while</span> (j &lt; n &amp;&amp; arr[j] - arr[i] &lt;= <span class="num">5</span>) {
+    j++;
+  }
+}
+<span class="com">// Even though `while` is inside `for`, `j` only moves forward</span>
+<span class="com">// from 0 to N ONCE across the entire run: N + N = 2N &rarr; O(N).</span></code></pre>
+      </div>
+
+      <!-- Case 2 -->
+      <div class="v-card" style="padding: 14px 20px; margin-top: 10px;">
+        <div class="v-card-title" style="font-size: 17px; margin-bottom: 6px;">
+          <span>2️⃣ Child Loop Halves (<code class="ic">/ 2</code>) &rarr; <span class="v-amber">O(N log N)</span></span>
+          <span class="tree-badge badge-amber">Halving Principle</span>
+        </div>
+        <pre class="code-box" style="font-size: 14.5px; line-height: 1.38; margin-top: 4px; padding: 10px 14px;"><code><span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">0</span>; i &lt; n; i++) {
+  <span class="kw">let</span> temp = n;
+  <span class="kw">while</span> (temp &gt; <span class="num">1</span>) {
+    temp = Math.<span class="fn">floor</span>(temp / <span class="num">2</span>); <span class="com">// Cuts in half!</span>
+  }
+}
+<span class="com">// Outer (N) &times; Inner (log N) = O(N log N) Linearithmic Time</span></code></pre>
+      </div>
+
+      <!-- Case 3 -->
+      <div class="v-card" style="padding: 14px 20px; margin-top: 10px;">
+        <div class="v-card-title" style="font-size: 17px; margin-bottom: 6px;">
+          <span>3️⃣ Resets to 0 &amp; Steps 1-by-1 &rarr; <span class="v-rose">O(N&sup2;) Quadratic</span></span>
+          <span class="tree-badge badge-rose">Full Nested</span>
+        </div>
+        <pre class="code-box" style="font-size: 14.5px; line-height: 1.38; margin-top: 4px; padding: 10px 14px;"><code><span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">0</span>; i &lt; n; i++) {
+  <span class="kw">for</span> (<span class="kw">let</span> j = <span class="num">0</span>; j &lt; n; j++) {
+    console.<span class="fn">log</span>(i, j); <span class="com">// Resets to 0 every round!</span>
+  }
+}
+<span class="com">// Outer (N) &times; Inner (N) = O(N²) (or O(A &times; B) if two arrays)</span></code></pre>
+      </div>
+    </div>
+    <div class="footer">
+      <span>Ilyas • #100DaysOfDSA</span>
+      <span>Swipe Next for Step 5 &rarr; (6/10)</span>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- SLIDE 7: Step 5 — Dominance Filter         -->
+  <!-- ========================================== -->
+  <div class="slide">
+    <div class="top-bar">
+      <span class="series-tag">Step 5 of 5</span>
+      <span class="phase-tag">Dominance Filter</span>
+    </div>
+    <div>
+      <h1 style="font-size: 48px;">The Final Polish: <span class="v-rose">Drop Constants &amp; Weak Terms</span></h1>
+      <p class="subtitle">Big-O is not a clock; it describes the shape of the growth curve as input size N scales to infinity (<strong style="color: #fff;">N &rarr; &infin;</strong>).</p>
+
+      <!-- Card 1 -->
+      <div class="v-card">
+        <div class="v-card-title"><span>1️⃣ Why We Drop Constant Multipliers (2N &rarr; N)</span></div>
+        <p style="font-size: 19px; color: #a1a1aa; line-height: 1.5;">
+          Multiplying by 2 tilts the line, but its rate of growth is still purely <strong style="color: #fff;">Linear</strong>:
+        </p>
+        <pre class="code-box"><code><span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">0</span>; i &lt; <span class="num">2</span> * n; i++) {
+    console.<span class="fn">log</span>(i); <span class="com">// Runs 2N times</span>
+}
+<span class="com">// Growth pattern is still a straight line &rarr; O(N)</span></code></pre>
+      </div>
+
+      <!-- Card 2 -->
+      <div class="v-card" style="margin-top: 18px;">
+        <div class="v-card-title"><span>2️⃣ Why We Drop Non-Dominant Terms (N&sup2; + N &rarr; O(N&sup2;))</span></div>
+        <p style="font-size: 19px; color: #a1a1aa; line-height: 1.5;">
+          <strong style="color: #f59e0b;">The Mansion vs. Parking Ticket Metaphor:</strong> If you buy a $10M mansion, you don't worry about a $5 parking ticket. At <strong style="color: #fff;">N = 1,000,000</strong>, <strong style="color: #fff;">N&sup2;</strong> is 1 Trillion ops, while <strong style="color: #fff;">N</strong> is only 1 Million (0.0001% of the total!).
+        </p>
+        <pre class="code-box"><code><span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">0</span>; i &lt; n; i++) {
+    <span class="kw">for</span> (<span class="kw">let</span> j = <span class="num">0</span>; j &lt; n; j++) { ... } <span class="com">// N² ops (Heavy term)</span>
+}
+<span class="kw">for</span> (<span class="kw">let</span> k = <span class="num">0</span>; k &lt; n; k++) { ... }     <span class="com">// N ops (Negligible noise)</span>
+<span class="com">// Total = N² + N &rarr; O(N²) (Always keep the heaviest term!)</span></code></pre>
+      </div>
+    </div>
+    <div class="footer">
+      <span>Ilyas • #100DaysOfDSA</span>
+      <span>Swipe Next for Live Case Study &rarr; (7/10)</span>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- SLIDE 8: 🔥 Live End-to-End Walkthrough     -->
+  <!-- ========================================== -->
+  <div class="slide">
+    <div class="top-bar">
+      <span class="series-tag">Putting It All Together</span>
+      <span class="phase-tag">Live Case Study</span>
+    </div>
+    <div>
+      <h1 style="font-size: 44px; margin-top: 16px;">Live Walkthrough: <span class="v-blue">Multi-Part Function</span></h1>
+      <p class="subtitle" style="margin-top: 8px;">Watch how Steps 1 through 5 work together in a realistic engineering function:</p>
+
+      <pre class="code-box" style="font-size: 15px; line-height: 1.45; padding: 14px 18px; margin-top: 14px;"><code><span class="kw">function</span> <span class="fn">processMetrics</span>(data: <span class="var">number</span>[]): <span class="var">void</span> {
+    <span class="kw">const</span> n = data.length;
+    <span class="kw">if</span> (n === <span class="num">0</span>) <span class="kw">return</span>;                 <span class="com">// [Line A] Guard check</span>
+
+    <span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">0</span>; i &lt; n; i++) {        <span class="com">// [Line B] Flat sequential loop</span>
+        console.<span class="fn">log</span>(data[i]);
+    }
+
+    <span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">0</span>; i &lt; n; i++) {        <span class="com">// [Line C] Nested outer loop</span>
+        <span class="kw">for</span> (<span class="kw">let</span> j = <span class="num">0</span>; j &lt; n; j++) {    <span class="com">// [Line D] Nested inner child loop</span>
+            console.<span class="fn">log</span>(data[i], data[j]);
+        }
+    }
+}</code></pre>
+
+      <div class="v-card" style="padding: 18px 22px; margin-top: 14px;">
+        <div class="v-card-title" style="font-size: 18px; margin-bottom: 10px;"><span>🧠 Step-by-Step Execution Trace</span></div>
+        <div style="display: flex; flex-direction: column; gap: 9px; font-size: 16.5px; color: #d4d4d8; line-height: 1.45;">
+          <div>• <strong class="v-blue">Step 1 (Inputs):</strong> 1 dynamic array (<code class="ic">data</code>) &rarr; scale variable is <strong style="color: #fff;">N</strong>.</div>
+          <div>• <strong class="v-emerald">Step 2 (Loop Check):</strong> Line A is <strong style="color: #fff;">O(1)</strong>, but loops exist &rarr; proceed to loop steps.</div>
+          <div>• <strong class="v-blue">Step 3 (Sequential):</strong> Line B is a flat loop running <strong style="color: #fff;">N</strong> times &rarr; <strong class="v-blue">+N</strong> operations.</div>
+          <div>• <strong class="v-purple">Step 4 (Child Loop):</strong> Lines C &amp; D reset to 0 each round &rarr; N &times; N = <strong class="v-purple">+N&sup2;</strong> operations.</div>
+          <div>• <strong class="v-rose">Step 5 (Dominance):</strong> Raw Total = <strong style="color: #fff;">1 + N + N&sup2;</strong>. Drop +1 and +N &rarr; <strong class="v-rose" style="font-size: 18px;">O(N&sup2;)</strong>.</div>
+        </div>
+      </div>
+    </div>
+    <div class="footer">
+      <span>Ilyas • #100DaysOfDSA</span>
+      <span>Swipe Next to Test Your Skills &rarr; (8/10)</span>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- SLIDE 9: Interactive 3-Code Challenge      -->
+  <!-- ========================================== -->
+  <div class="slide">
+    <div class="top-bar">
+      <span class="series-tag">Practice Time</span>
+      <span class="phase-tag" style="background: rgba(245, 158, 11, 0.12); color: #f59e0b; border-color: rgba(245, 158, 11, 0.3);">Test Your Skills</span>
+    </div>
+    <div>
+      <h1 style="font-size: 44px; margin-top: 16px;">Put the Tree to Work: <span class="v-amber">3 Tricky Puzzles</span></h1>
+      <p class="subtitle" style="margin-top: 8px; font-size: 19px;">Use the 5-step decision tree from Slide 2 to calculate Big-O for each snippet:</p>
+
+      <div class="puzzle-stack">
+        <!-- Puzzle 1 -->
+        <div class="puzzle-card">
+          <div class="puzzle-header">
+            <span class="puzzle-tag">🧩 Puzzle 1: The Shrinking Triangle</span>
+            <span class="puzzle-q">Q1: What is the Big-O?</span>
+          </div>
+          <pre class="code-box" style="margin: 0; padding: 10px 14px; font-size: 15px; line-height: 1.4;"><code><span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">0</span>; i &lt; n; i++) {
+  <span class="kw">for</span> (<span class="kw">let</span> j = i; j &lt; n; j++) {
+    console.<span class="fn">log</span>(i, j);
+  }
+}</code></pre>
+        </div>
+
+        <!-- Puzzle 2 -->
+        <div class="puzzle-card">
+          <div class="puzzle-header">
+            <span class="puzzle-tag">🧩 Puzzle 2: While Inside For Loop</span>
+            <span class="puzzle-q">Q2: What is the Big-O?</span>
+          </div>
+          <pre class="code-box" style="margin: 0; padding: 10px 14px; font-size: 15px; line-height: 1.4;"><code><span class="kw">let</span> j = <span class="num">0</span>;
+<span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">0</span>; i &lt; n; i++) {
+  <span class="kw">while</span> (j &lt; n &amp;&amp; arr[j] - arr[i] &lt;= <span class="num">5</span>) {
+    j++;
+  }
+}</code></pre>
+        </div>
+
+        <!-- Puzzle 3 (Option B: Bonus Boss Level) -->
+        <div class="puzzle-card" style="border-color: rgba(239, 68, 68, 0.35);">
+          <div class="puzzle-header">
+            <span class="puzzle-tag" style="color: #ef4444;">
+              <span>🧩 Puzzle 3: The Shrinking Work Loop</span>
+              <span class="boss-badge">Bonus Boss Level</span>
+            </span>
+            <span class="puzzle-q" style="color: #ef4444;">Q3: What is the Big-O?</span>
+          </div>
+          <pre class="code-box" style="margin: 0; padding: 10px 14px; font-size: 15px; line-height: 1.4;"><code><span class="kw">while</span> (n &gt; <span class="num">1</span>) {
+  <span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">0</span>; i &lt; n; i++) { console.<span class="fn">log</span>(i); }
+  n = Math.<span class="fn">floor</span>(n / <span class="num">2</span>);
+}
+<span class="com">// Hint: Notice `n` itself shrinks every round (N + N/2 + N/4...)!</span></code></pre>
+        </div>
+      </div>
+
+      <!-- CTA Box -->
+      <div class="v-card" style="margin-top: 14px; padding: 14px 20px; text-align: center; border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.05);">
+        <p style="font-size: 18px; color: #f59e0b; font-weight: 700;">
+          💬 Drop your 3 answers in the comments: 1: O(?), 2: O(?), 3: O(?)
+        </p>
+      </div>
+    </div>
+    <div class="footer">
+      <span>Ilyas • #100DaysOfDSA</span>
+      <span>Swipe Next for Proofs &amp; Solutions &rarr; (9/10)</span>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- SLIDE 10: Outro & GitHub Solutions Link    -->
+  <!-- ========================================== -->
+  <div class="slide">
+    <div class="top-bar">
+      <span class="series-tag">Day 02 Complete</span>
+      <span class="phase-tag">Get The Solutions</span>
+    </div>
+    <div>
+      <h1 style="font-size: 48px;">Master Computer Science <span class="v-blue">From First Principles</span></h1>
+      <p class="subtitle">Complete answers, mathematical proofs, and code implementations are free on GitHub.</p>
+
+      <!-- Card 1 -->
+      <div class="v-card">
+        <div class="v-card-title"><span>📘 Official Proofs Document: quiz_solutions.pdf</span></div>
+        <p style="font-size: 19px; color: #a1a1aa; line-height: 1.5;">
+          Get the complete Gauss summation proof (<strong style="color: #fff;">N(N+1)/2</strong>), amortized pointer trace table, and the <strong style="color: #fff;">Bonus Boss Level</strong> geometric series proof for all 3 puzzles on GitHub.
+        </p>
+      </div>
+
+      <!-- Card 2 -->
+      <div class="v-card" style="margin-top: 18px;">
+        <div class="v-card-title"><span>💻 Dual Implementation: TypeScript &amp; Java</span></div>
+        <p style="font-size: 19px; color: #a1a1aa; line-height: 1.5;">
+          Every single algorithm pattern is written and tested in both TypeScript and Java:
+        </p>
+        <div style="margin-top: 10px; font-family: 'JetBrains Mono', monospace; font-size: 18px; color: #0070f3;">
+          &rarr; github.com/milyasbpa/100-days-of-dsa
+        </div>
+      </div>
+
+      <!-- Card 3 -->
+      <div class="v-card" style="margin-top: 18px; border-color: rgba(0, 112, 243, 0.4); background: rgba(0, 112, 243, 0.05);">
+        <div class="v-card-title" style="color: #0070f3;"><span>🔜 Tomorrow (Day 3): Space Complexity!</span></div>
+        <p style="font-size: 19px; color: #d4d4d8; line-height: 1.5;">
+          Did you know memory follows completely different calculation rules because <strong>memory can be reused and freed</strong>? We tackle Auxiliary Space &amp; the Call Stack trap next!
+        </p>
+      </div>
+    </div>
+    <div class="footer">
+      <span>Ilyas • #100DaysOfDSA</span>
+      <span>Follow for Day 3 &rarr; (10/10)</span>
+    </div>
+  </div>
+
+</body>
+</html>

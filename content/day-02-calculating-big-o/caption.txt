@@ -1,0 +1,64 @@
+Stop guessing Big-O time complexity in technical interviews.
+
+When an interviewer asks: "What is the time complexity of your code?", you shouldn't rely on gut feeling.
+
+Time Complexity is simply counting the fundamental operations your CPU performs as the input size (N) scales towards infinity.
+
+You don't need to count every line manually—senior software engineers calculate time complexity using a 5-step Top-Down Decision Tree:
+
+1. Step 1 (Inputs): 1 dynamic input is N. 2 different inputs are A and B (never assume they are equal!).
+2. Step 2 (Loop Check): No loops = O(1) Constant Time—just watch out for hidden loops in built-in methods (.sort(), .includes(), .slice()) and recursion!
+3. Step 3 (Outer Loops): Stacked sequential loops? ADD them up: N + N = 2N, or O(A + B).
+4. Step 4 (Inner Child Loops): Loop inside a loop?
+   • Pointer never rewinds → O(N) Amortized (Two Pointers / Sliding Window)
+   • Inner loop halves (/ 2) → O(N log N)
+   • Resets to 0 & steps 1-by-1 → O(N²) (or O(A × B))
+5. Step 5 (Dominance Filter): Drop constants (2N → N) and keep only the heaviest term (N² + N → O(N²))!
+
+---
+
+🧠 TODAY'S 3-CODE INTERVIEW CHALLENGE:
+Use the decision tree on Slide 2 to solve all 3 snippets:
+
+🧩 Puzzle 1 (The Shrinking Triangle):
+for (let i = 0; i < n; i++) {
+    for (let j = i; j < n; j++) {
+        console.log(i, j);
+    }
+}
+
+🧩 Puzzle 2 (While Inside For Loop):
+let j = 0;
+for (let i = 0; i < n; i++) {
+    while (j < n && arr[j] - arr[i] <= 5) {
+        j++;
+    }
+}
+
+🧩 Puzzle 3 [BONUS BOSS LEVEL — The Shrinking Work Loop]:
+while (n > 1) {
+    for (let i = 0; i < n; i++) {
+        console.log(i);
+    }
+    n = Math.floor(n / 2);
+}
+// Hint: Notice 'n' itself shrinks every round (N + N/2 + N/4...)!
+
+What is the Big-O of each?
+Drop your 3 answers in the comments below:
+1: O(?)
+2: O(?)
+3: O(?)
+
+👇 (I will pin the first person who gets all 3 right, and the official step-by-step mathematical proof PDF is linked on my GitHub!)
+
+---
+Swipe through the carousel for the visual decision tree diagram and live end-to-end walkthrough!
+
+🔜 Tomorrow (Day 3): Space Complexity! Did you know memory follows completely different calculation rules because memory can be reused and freed? We'll tackle the Call Stack trap next.
+
+💡 Day 2 of #100DaysOfDSA — documenting computer science & algorithm patterns from first principles.
+⭐ Full open-source notes & TypeScript + Java implementations on my GitHub (link in first comment).
+🚀 Actively preparing for Software Engineering roles — open to connections!
+
+#SoftwareEngineering #TypeScript #Java #DataStructures #Algorithms #LeetCode #CodingInterview #TechInterviews #100DaysOfCode #BigO
