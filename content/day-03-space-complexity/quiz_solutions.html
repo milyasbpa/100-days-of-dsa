@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Day 3: Official Space Complexity Quiz Solutions &amp; Proofs</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  html {
+    background-color: #000000;
+  }
+  body {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #000000;
+    color: #ededed;
+    font-size: 12.2px;
+    line-height: 1.4;
+    padding: 10mm 14mm;
+    min-height: 100vh;
+    box-sizing: border-box;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    font-variant-ligatures: none !important;
+    font-feature-settings: "liga" 0 !important;
+  }
+  .header {
+    border-bottom: 1px solid #27272a;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+  h1 {
+    font-size: 19px;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: -0.5px;
+  }
+  .subtitle {
+    font-size: 12px;
+    color: #a1a1aa;
+    margin-top: 2px;
+  }
+  .badge {
+    background: rgba(0, 112, 243, 0.15);
+    color: #0070f3;
+    border: 1px solid rgba(0, 112, 243, 0.3);
+    padding: 2px 8px;
+    border-radius: 9999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .boss-badge {
+    background: rgba(239, 68, 68, 0.18);
+    color: #ef4444;
+    border: 1px solid rgba(239, 68, 68, 0.4);
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    margin-left: 6px;
+  }
+  .card {
+    background: #09090b;
+    border: 1px solid #27272a;
+    border-radius: 9px;
+    padding: 10px 13px;
+    margin-bottom: 9px;
+    page-break-inside: avoid;
+  }
+  .card-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #ffffff;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .verdict {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 4px;
+  }
+  .v-green { background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); }
+  .v-purple { background: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.3); }
+  .v-blue { background: rgba(0, 112, 243, 0.15); color: #60a5fa; border: 1px solid rgba(0, 112, 243, 0.3); }
+  .code {
+    background: #000000;
+    border: 1px solid #1f1f23;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.3px;
+    line-height: 1.35;
+    margin: 5px 0 6px 0;
+    white-space: pre;
+    color: #ededed;
+    font-variant-ligatures: none !important;
+    font-feature-settings: "liga" 0 !important;
+  }
+  .kw { color: #f43f5e; font-weight: 600; }
+  .fn { color: #0070f3; }
+  .var { color: #e4e4e7; }
+  .num { color: #a78bfa; }
+  .com { color: #71717a; font-style: italic; }
+  .proof-box {
+    background: rgba(255, 255, 255, 0.02);
+    border-left: 3px solid #0070f3;
+    padding: 7px 10px;
+    border-radius: 0 5px 5px 0;
+    font-size: 11.6px;
+    color: #d4d4d8;
+    line-height: 1.4;
+  }
+  .footer {
+    border-top: 1px solid #27272a;
+    padding-top: 8px;
+    margin-top: 8px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 10.5px;
+    color: #71717a;
+  }
+</style>
+</head>
+<body>
+
+  <div class="header">
+    <div>
+      <span class="badge">Day 03 • Official Solutions</span>
+      <h1 style="margin-top: 8px;">The 3-Code Space Complexity Challenge: Solutions &amp; Proofs</h1>
+      <p class="subtitle">Complete Call Stack traces &amp; peak simultaneous RAM proofs from #100DaysOfDSA.</p>
+    </div>
+    <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #71717a;">
+      github.com/milyasbpa/100-days-of-dsa
+    </div>
+  </div>
+
+  <!-- Puzzle 1 -->
+  <div class="card">
+    <div class="card-title">
+      <span>🧩 Puzzle 1: The Loop Allocation Illusion (Memory Reuse)</span>
+      <span class="verdict v-green">Answer: O(1)</span>
+    </div>
+    <div class="code"><span class="kw">function</span> <span class="fn">sumPairs</span>(n: <span class="var">number</span>): <span class="var">number</span> {
+  <span class="kw">let</span> total = <span class="num">0</span>;
+  <span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">0</span>; i &lt; n; i++) {
+    <span class="kw">const</span> pairSum = i + (i + <span class="num">1</span>);
+    total += pairSum;
+  }
+  <span class="kw">return</span> total;
+}</div>
+    <div class="proof-box">
+      <strong>Reuse Proof (Step 4 — MAX, Not SUM):</strong><br>
+      Beginners see <code>const pairSum</code> inside a loop running N times and think N variables are stored in RAM.<br>
+      • Every iteration finishes its block scope and immediately frees/overwrites <code>pairSum</code>'s single memory slot.<br>
+      • Peak simultaneous variables alive at any instant: <code>total</code>, <code>i</code>, and <code>pairSum</code> (3 fixed primitives).<br>
+      • Time Complexity is O(N), but Auxiliary Space Complexity is <strong>O(1) Constant Space</strong>!
+    </div>
+  </div>
+
+  <!-- Puzzle 2 -->
+  <div class="card">
+    <div class="card-title">
+      <span>🧩 Puzzle 2: The Invisible Call Stack (Linear Recursion)</span>
+      <span class="verdict v-purple">Answer: O(N)</span>
+    </div>
+    <div class="code"><span class="kw">function</span> <span class="fn">sumToN</span>(n: <span class="var">number</span>): <span class="var">number</span> {
+  <span class="kw">if</span> (n &lt;= <span class="num">0</span>) <span class="kw">return</span> <span class="num">0</span>;
+  <span class="kw">return</span> n + <span class="fn">sumToN</span>(n - <span class="num">1</span>);
+}</div>
+    <div class="proof-box">
+      <strong>Call Stack Frame Proof (Step 3):</strong><br>
+      There are zero arrays and zero hash maps — yet this is <strong>NOT O(1) Space</strong>!<br>
+      • Because <code>n + sumToN(n - 1)</code> cannot complete the addition until the child call returns, every frame stays alive on the Call Stack.<br>
+      • Peak Call Stack: <code>sumToN(n) &rarr; sumToN(n-1) &rarr; ... &rarr; sumToN(0)</code> = <strong>N + 1 simultaneous stack frames</strong>.<br>
+      • Applying Step 5 (Dominance Filter): <strong>O(N) Auxiliary Space</strong> (and risking StackOverflowError for huge N!).
+    </div>
+  </div>
+
+  <!-- Puzzle 3 -->
+  <div class="card">
+    <div class="card-title">
+      <span>🧩 Puzzle 3: The Halving Copy Trap (Hidden .slice() + Stack)<span class="boss-badge">Bonus Boss Level</span></span>
+      <span class="verdict v-blue">Answer: O(N)</span>
+    </div>
+    <div class="code"><span class="kw">function</span> <span class="fn">splitAndCount</span>(arr: <span class="var">number</span>[]): <span class="var">number</span> {
+  <span class="kw">if</span> (arr.length &lt;= <span class="num">1</span>) <span class="kw">return</span> <span class="num">1</span>;
+  <span class="kw">const</span> mid = Math.<span class="fn">floor</span>(arr.length / <span class="num">2</span>);
+  <span class="kw">return</span> <span class="fn">splitAndCount</span>(arr.<span class="fn">slice</span>(<span class="num">0</span>, mid));
+}</div>
+    <div class="proof-box">
+      <strong>Peak Heap + Call Stack Proof (Steps 2, 3 &amp; 5):</strong><br>
+      Two classic traps collide here: (1) thinking halving = O(log N) only, or (2) thinking log N &times; N = O(N log N).<br>
+      • <strong>Call Stack Depth:</strong> Input length halves each call &rarr; <strong>O(log N)</strong> stack frames.<br>
+      • <strong>Hidden Heap Copies (<code>.slice()</code>):</strong> Every active frame holds its newly sliced array in RAM simultaneously:<br>
+      &nbsp;&nbsp;Peak Heap = N/2 + N/4 + N/8 + ... + 1 = <strong>N(1/2 + 1/4 + 1/8 + ...) &lt; N</strong> (converges to <strong>O(N)</strong>!).<br>
+      • Combining Peak Heap + Peak Stack (Step 5): <code>O(N) + O(log N)</code> &rarr; <strong>O(N) Auxiliary Space</strong>!
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>Author: Ilyas • #100DaysOfDSA</span>
+    <span>Free Open-Source Computer Science Education</span>
+  </div>
+
+</body>
+</html>

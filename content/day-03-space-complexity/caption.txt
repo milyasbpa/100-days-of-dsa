@@ -1,0 +1,61 @@
+Time and Memory do NOT follow the same Big-O rules.
+
+In technical interviews, many developers calculate Space Complexity the exact same way they calculate Time Complexity—and fall straight into the Call Stack trap.
+
+Here is the first-principles difference:
+• Time accumulates: spent seconds never come back (ADD).
+• Memory gets freed & reused: only PEAK simultaneous RAM alive at the same instant counts (MAX).
+
+Senior engineers calculate Space Complexity with a 5-step Decision Tree:
+
+1. Step 1 (Auxiliary Space): Ignore input size—count only EXTRA RAM your code allocates.
+2. Step 2 (Heap Allocations): Fixed arrays like int[26] are O(1), 1D arrays/maps are O(N), 2D grids are O(N²). Watch hidden copies: .slice(), .map(), and string concatenation in loops!
+3. Step 3 (Call Stack): Even with ZERO arrays, recursion uses RAM! Space = Peak Stack Depth (linear = O(N), halving = O(log N)).
+4. Step 4 (Reuse & Peak): Reused loop variables stay O(1). Popped frames get freed—so recursive Fibonacci takes O(2^N) Time, yet only O(N) Space!
+5. Step 5 (Dominance Filter): Combine Peak Heap + Peak Stack, drop constants (2N → N), keep the heaviest term.
+
+---
+
+🧠 TODAY'S 3-CODE MEMORY CHALLENGE:
+Use the decision tree on Slide 3 to calculate AUXILIARY SPACE (ignore input):
+
+🧩 Puzzle 1 (The Loop Allocation Illusion):
+function sumPairs(n: number): number {
+    let total = 0;
+    for (let i = 0; i < n; i++) {
+        const pairSum = i + (i + 1);
+        total += pairSum;
+    }
+    return total;
+}
+
+🧩 Puzzle 2 (The Invisible Call Stack):
+function sumToN(n: number): number {
+    if (n <= 0) return 0;
+    return n + sumToN(n - 1);
+}
+
+🧩 Puzzle 3 [BONUS BOSS LEVEL — The Halving Copy Trap]:
+function splitAndCount(arr: number[]): number {
+    if (arr.length <= 1) return 1;
+    const mid = Math.floor(arr.length / 2);
+    return splitAndCount(arr.slice(0, mid));
+}
+// Hint: .slice() allocates NEW arrays of size N/2, N/4, N/8...
+// while previous frames are STILL alive on the Call Stack!
+
+Drop your 3 answers in the comments:
+1: O(?)
+2: O(?)
+3: O(?)
+
+👇 (I'll pin the first person who gets all 3 right — full proofs PDF is on my GitHub!)
+
+---
+Swipe through for the RAM mental model (Overwrite vs. Push), visual Decision Tree, and live walkthrough!
+
+💡 Day 3 of #100DaysOfDSA — documenting CS & algorithm patterns from first principles.
+⭐ Full notes + TypeScript & Java code on my GitHub (link in first comment).
+🚀 Actively preparing for Software Engineering roles — open to connections!
+
+#SoftwareEngineering #TypeScript #Java #DataStructures #Algorithms #LeetCode #CodingInterview #100DaysOfCode #BigO #SpaceComplexity
