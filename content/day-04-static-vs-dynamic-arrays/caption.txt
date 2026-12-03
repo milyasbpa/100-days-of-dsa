@@ -1,0 +1,56 @@
+Every developer uses arrays every day—yet few know what actually happens in RAM when arr.push() runs out of space.
+
+An Array isn't magic syntax. It is a contiguous (side-by-side) block of RAM addresses.
+
+That single physical rule explains EVERY superpower and trap of arrays:
+
+1. Why arr[500000] is instant O(1): Contiguous RAM lets the CPU jump straight to Base_Address + (index × size) in 1 math step—no scanning!
+2. Why Static Arrays (Java int[], TS Int32Array) can't grow: The RAM slot right next door may already belong to another variable.
+3. Why .unshift() & .shift() cost O(N): Inserting or deleting at index 0 forces EVERY other item to shift over to keep memory contiguous.
+4. How Dynamic Arrays (JS Array, Java ArrayList) grow: When full, they secretly allocate a 2× bigger RAM block (1.5× in Java), copy all N items over, and free the old block.
+5. Why doubling gives Amortized O(1): Copies only happen at powers of 2 (1 + 2 + 4 + ... + N/2 < N), so N pushes take < 2N total ops → O(1) average per push!
+
+---
+
+🧠 TODAY'S 3-CODE ARRAY CHALLENGE:
+What is the Time Complexity of each snippet?
+
+🧩 Puzzle 1 (Index Jump vs. Value Search):
+function check(arr: number[], target: number): boolean {
+    const first = arr[0];
+    const last = arr[arr.length - 1];
+    return arr.includes(target) && first !== last;
+}
+
+🧩 Puzzle 2 (The Reverse-Build Trap):
+function reverseBuild(nums: number[]): number[] {
+    const out: number[] = [];
+    for (let i = 0; i < nums.length; i++) {
+        out.unshift(nums[i]);
+    }
+    return out;
+}
+
+🧩 Puzzle 3 [BONUS BOSS LEVEL — The +10 Resize Strategy]:
+// Imagine a DynamicArray that grows by +10 slots (NOT 2x!)
+// whenever full: capacity = 10 -> 20 -> 30 -> ... -> N.
+for (let i = 0; i < n; i++) {
+    customArr.push(i);
+}
+// Hint: Total copies = 10 + 20 + 30 + ... + (N - 10)!
+
+Drop your 3 answers in the comments:
+1: O(?)
+2: O(?)
+3: O(?)
+
+👇 (I'll pin the first person who gets all 3 right — full proofs PDF & custom DynamicArray code in TS + Java on my GitHub!)
+
+---
+Swipe through for the RAM locker diagram, shifting breakdown, and DynamicArray built from scratch!
+
+💡 Day 4 of #100DaysOfDSA — documenting CS & algorithm patterns from first principles.
+⭐ Full notes + TypeScript & Java code on my GitHub (link in first comment).
+🚀 Actively preparing for Software Engineering roles — open to connections!
+
+#SoftwareEngineering #TypeScript #Java #DataStructures #Algorithms #LeetCode #CodingInterview #100DaysOfCode #Arrays #BigO

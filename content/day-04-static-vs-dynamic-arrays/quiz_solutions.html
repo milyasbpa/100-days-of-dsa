@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Day 4: Official Array Quiz Solutions &amp; Mathematical Proofs</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  html {
+    background-color: #000000;
+  }
+  body {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #000000;
+    color: #ededed;
+    font-size: 12.2px;
+    line-height: 1.4;
+    padding: 10mm 14mm;
+    min-height: 100vh;
+    box-sizing: border-box;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    font-variant-ligatures: none !important;
+    font-feature-settings: "liga" 0 !important;
+  }
+  .header {
+    border-bottom: 1px solid #27272a;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+  h1 {
+    font-size: 19px;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: -0.5px;
+  }
+  .subtitle {
+    font-size: 12px;
+    color: #a1a1aa;
+    margin-top: 2px;
+  }
+  .badge {
+    background: rgba(0, 112, 243, 0.15);
+    color: #0070f3;
+    border: 1px solid rgba(0, 112, 243, 0.3);
+    padding: 2px 8px;
+    border-radius: 9999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .boss-badge {
+    background: rgba(239, 68, 68, 0.18);
+    color: #ef4444;
+    border: 1px solid rgba(239, 68, 68, 0.4);
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    margin-left: 6px;
+  }
+  .card {
+    background: #09090b;
+    border: 1px solid #27272a;
+    border-radius: 9px;
+    padding: 10px 13px;
+    margin-bottom: 9px;
+    page-break-inside: avoid;
+  }
+  .card-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #ffffff;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .verdict {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 4px;
+  }
+  .v-blue { background: rgba(0, 112, 243, 0.15); color: #60a5fa; border: 1px solid rgba(0, 112, 243, 0.3); }
+  .v-rose { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
+  .code {
+    background: #000000;
+    border: 1px solid #1f1f23;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.3px;
+    line-height: 1.35;
+    margin: 5px 0 6px 0;
+    white-space: pre;
+    color: #ededed;
+    font-variant-ligatures: none !important;
+    font-feature-settings: "liga" 0 !important;
+  }
+  .kw { color: #f43f5e; font-weight: 600; }
+  .fn { color: #0070f3; }
+  .var { color: #e4e4e7; }
+  .num { color: #a78bfa; }
+  .com { color: #71717a; font-style: italic; }
+  .proof-box {
+    background: rgba(255, 255, 255, 0.02);
+    border-left: 3px solid #0070f3;
+    padding: 7px 10px;
+    border-radius: 0 5px 5px 0;
+    font-size: 11.6px;
+    color: #d4d4d8;
+    line-height: 1.4;
+  }
+  .footer {
+    border-top: 1px solid #27272a;
+    padding-top: 8px;
+    margin-top: 8px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 10.5px;
+    color: #71717a;
+  }
+</style>
+</head>
+<body>
+
+  <div class="header">
+    <div>
+      <span class="badge">Day 04 • Official Solutions</span>
+      <h1 style="margin-top: 8px;">The 3-Code Array Challenge: Solutions &amp; Proofs</h1>
+      <p class="subtitle">Contiguous RAM jumps, shifting costs &amp; additive vs. geometric resize proofs from #100DaysOfDSA.</p>
+    </div>
+    <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #71717a;">
+      github.com/milyasbpa/100-days-of-dsa
+    </div>
+  </div>
+
+  <!-- Puzzle 1 -->
+  <div class="card">
+    <div class="card-title">
+      <span>🧩 Puzzle 1: Index Jump vs. Value Search</span>
+      <span class="verdict v-blue">Answer: O(N)</span>
+    </div>
+    <div class="code"><span class="kw">function</span> <span class="fn">check</span>(arr: <span class="var">number</span>[], target: <span class="var">number</span>): <span class="var">boolean</span> {
+  <span class="kw">const</span> first = arr[<span class="num">0</span>];
+  <span class="kw">const</span> last = arr[arr.length - <span class="num">1</span>];
+  <span class="kw">return</span> arr.<span class="fn">includes</span>(target) &amp;&amp; first !== last;
+}</div>
+    <div class="proof-box">
+      <strong>Breakdown (Contiguous Jump + Hidden Built-in Scan):</strong><br>
+      • <code>arr[0]</code> and <code>arr[arr.length - 1]</code> use direct RAM address math (<code>Base + i &times; size</code>) &rarr; <strong>O(1)</strong> each.<br>
+      • <strong>Hidden Loop:</strong> <code>arr.includes(target)</code> does NOT know where <code>target</code> lives in an unsorted array, so it scans every element from index 0 to N - 1 in the worst case &rarr; <strong>O(N)</strong>.<br>
+      • Combining with Dominance Filter: <code>O(1) + O(1) + O(N)</code> &rarr; <strong>O(N) Time Complexity</strong>!
+    </div>
+  </div>
+
+  <!-- Puzzle 2 -->
+  <div class="card">
+    <div class="card-title">
+      <span>🧩 Puzzle 2: The Reverse-Build Trap (.unshift() in a Loop)</span>
+      <span class="verdict v-rose">Answer: O(N&sup2;)</span>
+    </div>
+    <div class="code"><span class="kw">function</span> <span class="fn">reverseBuild</span>(nums: <span class="var">number</span>[]): <span class="var">number</span>[] {
+  <span class="kw">const</span> out: <span class="var">number</span>[] = [];
+  <span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">0</span>; i &lt; nums.length; i++) {
+    out.<span class="fn">unshift</span>(nums[i]);
+  }
+  <span class="kw">return</span> out;
+}</div>
+    <div class="proof-box">
+      <strong>Shifting Cost Proof:</strong><br>
+      Although there is only one explicit <code>for</code> loop, <code>out.unshift()</code> inserts at index 0 — forcing ALL existing items to shift 1 slot right to preserve contiguous memory:<br>
+      • Round 0: 0 shifts | Round 1: 1 shift | Round 2: 2 shifts ... Round N-1: N - 1 shifts.<br>
+      • Total shifts = 0 + 1 + 2 + ... + (N - 1) = <strong>N(N - 1) / 2 = O(N&sup2;)</strong>!<br>
+      • <em>Optimal O(N) Fix:</em> Loop backwards and call <code>out.push(nums[i])</code> (Amortized O(1) each) &rarr; <strong>O(N) total</strong>!
+    </div>
+  </div>
+
+  <!-- Puzzle 3 -->
+  <div class="card">
+    <div class="card-title">
+      <span>🧩 Puzzle 3: The +10 Resize Strategy (Additive vs. Geometric)<span class="boss-badge">Bonus Boss Level</span></span>
+      <span class="verdict v-rose">Answer: O(N&sup2;)</span>
+    </div>
+    <div class="code"><span class="com">// Imagine a DynamicArray that grows by +10 slots (NOT 2x!) whenever full:</span>
+<span class="com">// capacity = 10 &rarr; 20 &rarr; 30 &rarr; 40 &rarr; ... &rarr; N</span>
+<span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">0</span>; i &lt; n; i++) {
+  customArr.<span class="fn">push</span>(i);
+}</div>
+    <div class="proof-box">
+      <strong>Arithmetic Series Proof (Why Constant Growth Breaks Amortized O(1)):</strong><br>
+      Let <code>k = N / 10</code> be the final step. Every time capacity fills up (at 10, 20, ..., N - 10), ALL existing items must be copied to a new contiguous RAM block:<br>
+      • Total copies = 10 + 20 + 30 + ... + (N - 10) = <strong>10 &times; (1 + 2 + ... + (k - 1))</strong> = <code>10 &times; k(k - 1) / 2</code>.<br>
+      • Substituting <code>k = N / 10</code>: <code>10 &times; (N/10)&sup2; / 2 &approx; N&sup2; / 20</code> (e.g., for N = 1,000, that's 49,500 copies!).<br>
+      • Dropping constant <code>1/20</code>: <strong>O(N&sup2;) Total Time</strong> (degrading each push to <strong>O(N) amortized</strong>!). Only multiplicative growth (like <strong>2&times;</strong> or Java's <strong>1.5&times;</strong>) gives Amortized O(1)!
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>Author: Ilyas • #100DaysOfDSA</span>
+    <span>Free Open-Source Computer Science Education</span>
+  </div>
+
+</body>
+</html>

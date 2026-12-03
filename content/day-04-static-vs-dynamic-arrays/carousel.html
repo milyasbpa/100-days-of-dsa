@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Day 04: Static Arrays vs. Dynamic Arrays (Memory Contiguous Layout &amp; Resizing Physics)</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+  @page {
+    size: 1080px 1350px;
+    margin: 0;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  body {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #000000;
+    color: #ededed;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    font-variant-ligatures: none !important;
+    font-feature-settings: "liga" 0 !important;
+  }
+  .slide {
+    width: 1080px;
+    height: 1350px;
+    page-break-after: always;
+    padding: 60px 64px 50px 64px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    background: #000000;
+    background-image: radial-gradient(circle at 50% 0%, #18181b 0%, #000000 70%);
+    overflow: hidden;
+  }
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .series-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 16px;
+    border-radius: 9999px;
+    font-size: 16px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    background: #09090b;
+    color: #a1a1aa;
+    border: 1px solid #27272a;
+  }
+  .phase-tag {
+    font-size: 16px;
+    font-weight: 700;
+    padding: 7px 16px;
+    border-radius: 9999px;
+    background: rgba(0, 112, 243, 0.12);
+    color: #0070f3;
+    border: 1px solid rgba(0, 112, 243, 0.3);
+  }
+  h1 {
+    font-size: 46px;
+    line-height: 1.15;
+    font-weight: 800;
+    color: #ffffff;
+    margin-top: 20px;
+    letter-spacing: -1.5px;
+  }
+  .subtitle {
+    font-size: 20px;
+    color: #a1a1aa;
+    line-height: 1.45;
+    margin-top: 10px;
+    font-weight: 400;
+  }
+  .ic {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.9em;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid #27272a;
+    border-radius: 6px;
+    padding: 1px 6px;
+    color: #f4f4f5;
+  }
+  .v-blue { color: #0070f3; }
+  .v-emerald { color: #10b981; }
+  .v-rose { color: #ef4444; }
+  .v-amber { color: #f59e0b; }
+  .v-purple { color: #a855f7; }
+
+  .v-card {
+    background: #09090b;
+    border: 1px solid #27272a;
+    border-radius: 16px;
+    padding: 20px 24px;
+    margin-top: 16px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+  }
+  .v-card-title {
+    font-size: 19px;
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .tree-badge {
+    font-size: 13px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .badge-blue { background: rgba(0, 112, 243, 0.15); color: #0070f3; border: 1px solid rgba(0, 112, 243, 0.3); }
+  .badge-emerald { background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); }
+  .badge-amber { background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); }
+  .badge-rose { background: rgba(239, 68, 68, 0.15); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3); }
+  .badge-purple { background: rgba(168, 85, 247, 0.15); color: #a855f7; border: 1px solid rgba(168, 85, 247, 0.3); }
+
+  .code-box {
+    background: #000000;
+    border: 1px solid #27272a;
+    border-radius: 12px;
+    padding: 13px 16px;
+    margin-top: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15.5px;
+    line-height: 1.42;
+    color: #ededed;
+    white-space: pre !important;
+    font-variant-ligatures: none !important;
+    font-feature-settings: "liga" 0 !important;
+  }
+  .kw { color: #f43f5e; font-weight: 600; }
+  .fn { color: #0070f3; }
+  .var { color: #e4e4e7; }
+  .num { color: #a78bfa; }
+  .str { color: #34d399; }
+  .com { color: #71717a; font-style: italic; }
+
+  .footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid #27272a;
+    padding-top: 18px;
+    font-size: 18px;
+    color: #71717a;
+    font-weight: 600;
+  }
+  .puzzle-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    margin-top: 14px;
+  }
+  .puzzle-card {
+    background: #09090b;
+    border: 1px solid #27272a;
+    border-radius: 14px;
+    padding: 13px 18px;
+  }
+  .puzzle-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .puzzle-tag {
+    font-size: 15px;
+    font-weight: 700;
+    color: #f59e0b;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .puzzle-q {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #0070f3;
+  }
+  .boss-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: rgba(239, 68, 68, 0.18);
+    color: #ef4444;
+    border: 1px solid rgba(239, 68, 68, 0.4);
+    text-transform: uppercase;
+  }
+  .grid-2col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 12px;
+  }
+  .mini-card {
+    background: #000000;
+    border: 1px solid #27272a;
+    border-radius: 12px;
+    padding: 16px 18px;
+  }
+</style>
+</head>
+<body>
+
+  <!-- ========================================== -->
+  <!-- SLIDE 1: Cover (The Hook & Definition)     -->
+  <!-- ========================================== -->
+  <div class="slide">
+    <div class="top-bar">
+      <span class="series-tag">⚡ Day 04 of 100</span>
+      <span class="phase-tag">Memory Layouts</span>
+    </div>
+    <div>
+      <h1>Static vs. Dynamic Arrays: <span class="v-blue">How RAM Stores Lists</span></h1>
+      <p class="subtitle">Why is <code class="ic">arr[999999]</code> instant O(1), why is <code class="ic">arr.unshift()</code> secretly slow, and what REALLY happens when <code class="ic">arr.push()</code> runs out of space?</p>
+
+      <div class="v-card" style="margin-top: 26px;">
+        <div class="v-card-title"><span>📐 The First-Principles Secret of Arrays</span></div>
+        <p style="font-size: 20px; color: #a1a1aa; line-height: 1.6;">
+          An Array isn't magic syntax &mdash; it is a <strong style="color: #ffffff;">contiguous (side-by-side) block of RAM addresses</strong>. Every single speed superpower <em>and</em> weakness of Arrays comes directly from this physical rule!
+        </p>
+      </div>
+
+      <div class="v-card" style="margin-top: 18px;">
+        <div class="v-card-title"><span>🧠 What You'll Master in This Guide</span></div>
+        <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 10px; font-family: 'JetBrains Mono', monospace; font-size: 16.5px;">
+          <div><span class="v-emerald">Physics:</span> Contiguous RAM &nbsp;&nbsp;&rarr; Base + (index &times; size) = O(1) jump</div>
+          <div><span class="v-blue">Map:</span> Static vs. Dynamic &nbsp;&nbsp;&rarr; Complete Big-O Operations Table</div>
+          <div><span class="v-rose">Trap:</span> The Shifting Cost &nbsp;&nbsp;&rarr; Why .unshift() in a loop is O(N&sup2;)</div>
+          <div><span class="v-amber">Resize:</span> 2&times; Doubling Math &nbsp;&rarr; Why .push() is Amortized O(1)</div>
+          <div><span class="v-purple">Code:</span> DynamicArray Class &nbsp;&rarr; Built from scratch + 3 Puzzles</div>
+        </div>
+      </div>
+    </div>
+    <div class="footer">
+      <span>Ilyas • #100DaysOfDSA</span>
+      <span>Swipe to look inside physical RAM &rarr; (1/11)</span>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- SLIDE 2: Visual Bridge — Contiguous RAM    -->
+  <!-- ========================================== -->
+  <div class="slide" style="padding: 54px 64px 48px 64px;">
+    <div class="top-bar">
+      <span class="series-tag">First Principles</span>
+      <span class="phase-tag">Physical RAM Layout</span>
+    </div>
+    <div>
+      <h1 style="font-size: 44px; margin-top: 14px;">Why <code class="ic" style="font-size: 38px;">arr[500000]</code> Takes <span class="v-emerald">1 Single CPU Step</span></h1>
+      <p class="subtitle" style="margin-top: 8px; font-size: 19px;">Think of RAM as numbered lockers. An Array reserves lockers <strong style="color: #fff;">strictly side-by-side</strong> with zero gaps:</p>
+
+      <!-- Custom SVG: Contiguous RAM Lockers -->
+      <svg viewBox="0 0 952 440" width="952" height="440" xmlns="http://www.w3.org/2000/svg" style="display: block; width: 100%; height: auto; margin-top: 18px;">
+        <defs>
+          <marker id="arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#10b981" />
+          </marker>
+        </defs>
+
+        <!-- Container Frame -->
+        <rect x="0" y="0" width="952" height="440" rx="18" fill="#09090b" stroke="#27272a" stroke-width="1.8" />
+        <text x="32" y="38" fill="#a1a1aa" font-family="'JetBrains Mono', monospace" font-size="14" font-weight="700">PHYSICAL RAM: 4 BYTES PER INT (SIMPLIFIED DECIMAL ADDRESSES)</text>
+
+        <!-- Teleport Jump Arc from Base to Index 3 -->
+        <path d="M 118 118 Q 378 38 638 112" fill="none" stroke="#10b981" stroke-width="2.8" stroke-dasharray="7 5" marker-end="url(#arr-g)" />
+        <rect x="278" y="60" width="200" height="30" rx="15" fill="#062219" stroke="#10b981" stroke-width="1.5" />
+        <text x="378" y="80" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', monospace" font-size="13" font-weight="700">O(1) Instant Jump!</text>
+
+        <!-- Locker 0 -->
+        <rect x="32" y="122" width="166" height="126" rx="14" fill="#071930" stroke="#0070f3" stroke-width="2.2" />
+        <text x="115" y="148" text-anchor="middle" fill="#60a5fa" font-family="'JetBrains Mono', monospace" font-size="13" font-weight="700">Index 0 (Base)</text>
+        <text x="115" y="196" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', monospace" font-size="34" font-weight="800">10</text>
+        <rect x="57" y="214" width="116" height="24" rx="6" fill="#000000" stroke="#1e3a5f" stroke-width="1" />
+        <text x="115" y="231" text-anchor="middle" fill="#93c5fd" font-family="'JetBrains Mono', monospace" font-size="13" font-weight="700">Byte 100</text>
+
+        <!-- Locker 1 -->
+        <rect x="208" y="122" width="166" height="126" rx="14" fill="#071930" stroke="#0070f3" stroke-width="2.2" />
+        <text x="291" y="148" text-anchor="middle" fill="#60a5fa" font-family="'JetBrains Mono', monospace" font-size="13" font-weight="700">Index 1</text>
+        <text x="291" y="196" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', monospace" font-size="34" font-weight="800">20</text>
+        <rect x="233" y="214" width="116" height="24" rx="6" fill="#000000" stroke="#1e3a5f" stroke-width="1" />
+        <text x="291" y="231" text-anchor="middle" fill="#93c5fd" font-family="'JetBrains Mono', monospace" font-size="13" font-weight="700">Byte 104</text>
+
+        <!-- Locker 2 -->
+        <rect x="384" y="122" width="166" height="126" rx="14" fill="#071930" stroke="#0070f3" stroke-width="2.2" />
+        <text x="467" y="148" text-anchor="middle" fill="#60a5fa" font-family="'JetBrains Mono', monospace" font-size="13" font-weight="700">Index 2</text>
+        <text x="467" y="196" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', monospace" font-size="34" font-weight="800">30</text>
+        <rect x="409" y="214" width="116" height="24" rx="6" fill="#000000" stroke="#1e3a5f" stroke-width="1" />
+        <text x="467" y="231" text-anchor="middle" fill="#93c5fd" font-family="'JetBrains Mono', monospace" font-size="13" font-weight="700">Byte 108</text>
+
+        <!-- Locker 3 (Target Highlight) -->
+        <rect x="560" y="122" width="166" height="126" rx="14" fill="#062219" stroke="#10b981" stroke-width="2.6" />
+        <text x="643" y="148" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', monospace" font-size="13" font-weight="700">Index 3 (Target)</text>
+        <text x="643" y="196" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', monospace" font-size="34" font-weight="800">40</text>
+        <rect x="585" y="214" width="116" height="24" rx="6" fill="#000000" stroke="#10b981" stroke-width="1" />
+        <text x="643" y="231" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', monospace" font-size="13" font-weight="700">Byte 112</text>
+
+        <!-- Next Door Neighbor (Occupied!) -->
+        <rect x="744" y="122" width="176" height="126" rx="14" fill="#220a0d" stroke="#ef4444" stroke-width="2" stroke-dasharray="6 4" />
+        <text x="832" y="150" text-anchor="middle" fill="#f87171" font-family="'JetBrains Mono', monospace" font-size="13" font-weight="700">NEXT-DOOR RAM</text>
+        <text x="832" y="186" text-anchor="middle" fill="#ffffff" font-family="'Plus Jakarta Sans', sans-serif" font-size="16" font-weight="800">&#x1F512; Occupied!</text>
+        <text x="832" y="207" text-anchor="middle" fill="#a1a1aa" font-family="'Plus Jakarta Sans', sans-serif" font-size="12.5">(Another variable)</text>
+        <rect x="774" y="214" width="116" height="24" rx="6" fill="#000000" stroke="#7f1d1d" stroke-width="1" />
+        <text x="832" y="231" text-anchor="middle" fill="#f87171" font-family="'JetBrains Mono', monospace" font-size="13" font-weight="700">Byte 116</text>
+
+        <!-- Address Math Formula Box -->
+        <rect x="32" y="274" width="888" height="136" rx="14" fill="#000000" stroke="#27272a" stroke-width="1.5" />
+        <text x="56" y="308" fill="#10b981" font-family="'JetBrains Mono', monospace" font-size="15" font-weight="700">CPU DIRECT ADDRESS FORMULA:</text>
+        <text x="56" y="346" fill="#ffffff" font-family="'JetBrains Mono', monospace" font-size="22" font-weight="800">Address(i) = Base_Address + (i &#x00D7; Element_Size)</text>
+        <text x="56" y="384" fill="#a1a1aa" font-family="'JetBrains Mono', monospace" font-size="17">arr[3] = <tspan fill="#93c5fd" font-weight="700">100</tspan> + (<tspan fill="#34d399" font-weight="700">3 &#x00D7; 4 bytes</tspan>) = <tspan fill="#34d399" font-weight="800">Byte 112</tspan>  &#x2192;  1 math op = O(1)!</text>
+      </svg>
+
+      <!-- Takeaway Card -->
+      <div class="v-card" style="margin-top: 18px; border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.05);">
+        <div class="v-card-title" style="color: #10b981;"><span>💡 Why Contiguous Memory Is a Double-Edged Sword</span></div>
+        <p style="font-size: 18.5px; color: #d4d4d8; line-height: 1.5;">
+          The CPU never scans from index 0 to index 500,000 &mdash; it <strong>teleports</strong> straight to the exact byte. <strong>The catch?</strong> Because <code class="ic">Byte 116</code> next door may already be occupied, an Array cannot simply grow in place!
+        </p>
+      </div>
+    </div>
+    <div class="footer">
+      <span>Ilyas • #100DaysOfDSA</span>
+      <span>Swipe for the Master Array Cheat Sheet &rarr; (2/11)</span>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- SLIDE 3: 🌟 Master Array Map & Big-O Table  -->
+  <!-- ========================================== -->
+  <div class="slide" style="padding: 52px 64px 44px 64px;">
+    <div class="top-bar">
+      <span class="series-tag">The Master Roadmap</span>
+      <span class="phase-tag">📌 Save This Slide</span>
+    </div>
+    <div>
+      <h1 style="font-size: 42px; margin-top: 12px;">Static vs. Dynamic Arrays: <span class="v-blue">The Full Picture</span></h1>
+      <p class="subtitle" style="margin-top: 6px; font-size: 18px;">Compare memory behavior, language types, and Big-O costs at a glance:</p>
+
+      <!-- Custom Vector SVG: Architecture Comparison + Big-O Table -->
+      <svg viewBox="0 0 952 930" width="952" height="930" xmlns="http://www.w3.org/2000/svg" style="display: block; width: 100%; height: auto; margin-top: 16px;">
+        <defs>
+          <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#71717a" />
+          </marker>
+          <linearGradient id="g-blue" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#09090b"/><stop offset="100%" stop-color="#0a1628"/></linearGradient>
+          <linearGradient id="g-emerald" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#09090b"/><stop offset="100%" stop-color="#071f17"/></linearGradient>
+        </defs>
+
+        <!-- TOP COMPARISON: STATIC vs DYNAMIC -->
+        <!-- Left: Static Array -->
+        <rect x="0" y="6" width="462" height="248" rx="16" fill="url(#g-emerald)" stroke="#10b981" stroke-width="2" />
+        <rect x="22" y="24" width="134" height="26" rx="7" fill="rgba(16, 185, 129, 0.2)" stroke="#10b981" stroke-width="1" />
+        <text x="89" y="42" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', monospace" font-size="13" font-weight="800">STATIC ARRAY</text>
+        <text x="22" y="78" fill="#ffffff" font-family="'Plus Jakarta Sans', sans-serif" font-size="21" font-weight="800">Fixed Size Forever</text>
+        <text x="22" y="108" fill="#a1a1aa" font-family="'JetBrains Mono', monospace" font-size="14">Java: int[]   |   TS: Int32Array</text>
+        <text x="22" y="142" fill="#d4d4d8" font-family="'Plus Jakarta Sans', sans-serif" font-size="15.5">&#x2022; Exact RAM block reserved at birth</text>
+        <text x="22" y="170" fill="#d4d4d8" font-family="'Plus Jakarta Sans', sans-serif" font-size="15.5">&#x2022; Zero wasted extra capacity</text>
+        <text x="22" y="198" fill="#f87171" font-family="'Plus Jakarta Sans', sans-serif" font-size="15.5" font-weight="700">&#x2022; Cannot grow once full!</text>
+        <text x="22" y="232" fill="#34d399" font-family="'JetBrains Mono', monospace" font-size="13.5" font-weight="700">Best when exact size is known upfront</text>
+
+        <!-- Right: Dynamic Array -->
+        <rect x="490" y="6" width="462" height="248" rx="16" fill="url(#g-blue)" stroke="#0070f3" stroke-width="2" />
+        <rect x="512" y="24" width="144" height="26" rx="7" fill="rgba(0, 112, 243, 0.2)" stroke="#0070f3" stroke-width="1" />
+        <text x="584" y="42" text-anchor="middle" fill="#60a5fa" font-family="'JetBrains Mono', monospace" font-size="13" font-weight="800">DYNAMIC ARRAY</text>
+        <text x="512" y="78" fill="#ffffff" font-family="'Plus Jakarta Sans', sans-serif" font-size="21" font-weight="800">Auto-Resizing Wrapper</text>
+        <text x="512" y="108" fill="#a1a1aa" font-family="'JetBrains Mono', monospace" font-size="14">Java: ArrayList  |  TS: number[]</text>
+        <text x="512" y="142" fill="#d4d4d8" font-family="'Plus Jakarta Sans', sans-serif" font-size="15.5">&#x2022; Wraps a Static Array with spare capacity</text>
+        <text x="512" y="170" fill="#d4d4d8" font-family="'Plus Jakarta Sans', sans-serif" font-size="15.5">&#x2022; Full? Allocates 2&#x00D7; (1.5&#x00D7; Java) &amp; copies</text>
+        <text x="512" y="198" fill="#fbbf24" font-family="'Plus Jakarta Sans', sans-serif" font-size="15.5" font-weight="700">&#x2022; Trades slight extra RAM for easy growth</text>
+        <text x="512" y="232" fill="#60a5fa" font-family="'JetBrains Mono', monospace" font-size="13.5" font-weight="700">Default choice in 95% of interviews</text>
+
+        <!-- Connector Down into Master Big-O Operations Table -->
+        <path d="M 231 254 L 231 278 Q 231 290 243 290 L 709 290 Q 721 290 721 278 L 721 254" fill="none" stroke="#71717a" stroke-width="2.2" />
+        <line x1="476" y1="290" x2="476" y2="322" stroke="#71717a" stroke-width="2.5" marker-end="url(#arr-b)" />
+
+        <!-- MASTER BIG-O OPERATIONS TABLE -->
+        <rect x="0" y="330" width="952" height="588" rx="18" fill="#09090b" stroke="#27272a" stroke-width="2" />
+        <text x="30" y="368" fill="#ffffff" font-family="'Plus Jakarta Sans', sans-serif" font-size="20" font-weight="800">&#x26A1; Big-O Operations Cheat Sheet (Contiguous Arrays)</text>
+
+        <!-- Table Header -->
+        <rect x="24" y="388" width="904" height="44" rx="10" fill="#18181b" />
+        <text x="44" y="416" fill="#a1a1aa" font-family="'JetBrains Mono', monospace" font-size="14" font-weight="700">OPERATION</text>
+        <text x="436" y="416" fill="#a1a1aa" font-family="'JetBrains Mono', monospace" font-size="14" font-weight="700">TIME</text>
+        <text x="636" y="416" fill="#a1a1aa" font-family="'JetBrains Mono', monospace" font-size="14" font-weight="700">WHY (PHYSICAL REASON)</text>
+
+        <!-- Row 1: Read/Update -->
+        <rect x="24" y="444" width="904" height="82" rx="12" fill="#000000" stroke="#1f1f23" stroke-width="1.4" />
+        <text x="44" y="478" fill="#ffffff" font-family="'Plus Jakarta Sans', sans-serif" font-size="17.5" font-weight="700">Read / Update by Index</text>
+        <text x="44" y="504" fill="#71717a" font-family="'JetBrains Mono', monospace" font-size="13.5">arr[i]  /  arr[i] = val</text>
+        <rect x="434" y="468" width="160" height="34" rx="8" fill="rgba(16, 185, 129, 0.18)" stroke="#10b981" stroke-width="1.3" />
+        <text x="514" y="490" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', monospace" font-size="15.5" font-weight="800">O(1)</text>
+        <text x="636" y="481" fill="#d4d4d8" font-family="'Plus Jakarta Sans', sans-serif" font-size="15">Direct address math:</text>
+        <text x="636" y="504" fill="#a1a1aa" font-family="'JetBrains Mono', monospace" font-size="13">Base + (i &#x00D7; size)</text>
+
+        <!-- Row 2: Append End -->
+        <rect x="24" y="536" width="904" height="82" rx="12" fill="#000000" stroke="#1f1f23" stroke-width="1.4" />
+        <text x="44" y="570" fill="#ffffff" font-family="'Plus Jakarta Sans', sans-serif" font-size="17.5" font-weight="700">Append at End (Dynamic)</text>
+        <text x="44" y="596" fill="#71717a" font-family="'JetBrains Mono', monospace" font-size="13.5">arr.push(x)  /  list.add(x)</text>
+        <rect x="434" y="560" width="160" height="34" rx="8" fill="rgba(16, 185, 129, 0.18)" stroke="#10b981" stroke-width="1.3" />
+        <text x="514" y="582" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', monospace" font-size="14.5" font-weight="800">O(1)* Amort.</text>
+        <text x="636" y="573" fill="#d4d4d8" font-family="'Plus Jakarta Sans', sans-serif" font-size="15">O(1) into spare slot;</text>
+        <text x="636" y="596" fill="#fbbf24" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="600">*O(N) spike only on resize</text>
+
+        <!-- Row 3: Pop End -->
+        <rect x="24" y="628" width="904" height="82" rx="12" fill="#000000" stroke="#1f1f23" stroke-width="1.4" />
+        <text x="44" y="662" fill="#ffffff" font-family="'Plus Jakarta Sans', sans-serif" font-size="17.5" font-weight="700">Delete from End</text>
+        <text x="44" y="688" fill="#71717a" font-family="'JetBrains Mono', monospace" font-size="13.5">arr.pop()</text>
+        <rect x="434" y="652" width="160" height="34" rx="8" fill="rgba(16, 185, 129, 0.18)" stroke="#10b981" stroke-width="1.3" />
+        <text x="514" y="674" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', monospace" font-size="15.5" font-weight="800">O(1)</text>
+        <text x="636" y="665" fill="#d4d4d8" font-family="'Plus Jakarta Sans', sans-serif" font-size="15">Just decrement length;</text>
+        <text x="636" y="688" fill="#a1a1aa" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5">Zero shifting needed!</text>
+
+        <!-- Row 4: Insert/Delete Front or Middle -->
+        <rect x="24" y="720" width="904" height="82" rx="12" fill="#000000" stroke="rgba(239, 68, 68, 0.35)" stroke-width="1.4" />
+        <text x="44" y="754" fill="#ffffff" font-family="'Plus Jakarta Sans', sans-serif" font-size="17.5" font-weight="700">Insert / Delete Start or Mid</text>
+        <text x="44" y="780" fill="#71717a" font-family="'JetBrains Mono', monospace" font-size="13.5">.unshift() / .shift() / .splice()</text>
+        <rect x="434" y="744" width="160" height="34" rx="8" fill="rgba(239, 68, 68, 0.18)" stroke="#ef4444" stroke-width="1.3" />
+        <text x="514" y="766" text-anchor="middle" fill="#f87171" font-family="'JetBrains Mono', monospace" font-size="15.5" font-weight="800">O(N)</text>
+        <text x="636" y="757" fill="#d4d4d8" font-family="'Plus Jakarta Sans', sans-serif" font-size="15">Must shift every item</text>
+        <text x="636" y="780" fill="#f87171" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5" font-weight="600">right/left to avoid gaps!</text>
+
+        <!-- Row 5: Unsorted Search -->
+        <rect x="24" y="812" width="904" height="82" rx="12" fill="#000000" stroke="#1f1f23" stroke-width="1.4" />
+        <text x="44" y="846" fill="#ffffff" font-family="'Plus Jakarta Sans', sans-serif" font-size="17.5" font-weight="700">Search by Value (Unsorted)</text>
+        <text x="44" y="872" fill="#71717a" font-family="'JetBrains Mono', monospace" font-size="13.5">arr.includes(x) / .indexOf(x)</text>
+        <rect x="434" y="836" width="160" height="34" rx="8" fill="rgba(245, 158, 11, 0.18)" stroke="#f59e0b" stroke-width="1.3" />
+        <text x="514" y="858" text-anchor="middle" fill="#fbbf24" font-family="'JetBrains Mono', monospace" font-size="15.5" font-weight="800">O(N)</text>
+        <text x="636" y="849" fill="#d4d4d8" font-family="'Plus Jakarta Sans', sans-serif" font-size="15">Worst case scans all N</text>
+        <text x="636" y="872" fill="#a1a1aa" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5">items one by one</text>
+      </svg>
+    </div>
+    <div class="footer">
+      <span>Ilyas • #100DaysOfDSA</span>
+      <span>Swipe Next for Static Arrays &rarr; (3/11)</span>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- SLIDE 4: Deep Dive 1 — Static Arrays       -->
+  <!-- ========================================== -->
+  <div class="slide">
+    <div class="top-bar">
+      <span class="series-tag">Deep Dive 1</span>
+      <span class="phase-tag">Static Arrays</span>
+    </div>
+    <div>
+      <h1 style="font-size: 46px;">Static Arrays: <span class="v-emerald">Fast, Predictable, Fixed</span></h1>
+      <p class="subtitle">You declare exact capacity upfront. RAM reserves that fixed contiguous block &mdash; and nothing more.</p>
+
+      <!-- Java Card -->
+      <div class="v-card">
+        <div class="v-card-title">
+          <span>☕ Java: True Static Array (<code class="ic">int[]</code>)</span>
+          <span class="tree-badge badge-emerald">Fixed 4 Slots</span>
+        </div>
+        <pre class="code-box"><code><span class="kw">int</span>[] scores = <span class="kw">new int</span>[<span class="num">4</span>];  <span class="com">// Reserves exactly 16 contiguous bytes</span>
+scores[<span class="num">0</span>] = <span class="num">95</span>;             <span class="com">// O(1) direct write</span>
+scores[<span class="num">3</span>] = <span class="num">88</span>;             <span class="com">// O(1) direct write</span>
+<span class="com">// scores[4] = 80;          // 💥 ArrayIndexOutOfBoundsException!</span></code></pre>
+      </div>
+
+      <!-- TypeScript Card -->
+      <div class="v-card" style="margin-top: 14px;">
+        <div class="v-card-title">
+          <span>💻 TypeScript / JS: TypedArray (<code class="ic">Int32Array</code>)</span>
+          <span class="tree-badge badge-blue">Raw Contiguous RAM</span>
+        </div>
+        <pre class="code-box"><code><span class="kw">const</span> scores = <span class="kw">new</span> <span class="fn">Int32Array</span>(<span class="num">4</span>); <span class="com">// Fixed 4 &times; 4-byte int buffer</span>
+scores[<span class="num">0</span>] = <span class="num">95</span>;                    <span class="com">// O(1) direct write</span>
+<span class="com">// scores.push(80);                // ❌ Does not exist on TypedArrays!</span></code></pre>
+      </div>
+
+      <!-- Next Door Wall Card -->
+      <div class="v-card" style="margin-top: 14px; border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.05);">
+        <div class="v-card-title" style="color: #ef4444;"><span>🧱 Why Can't You Just Extend Slot #5?</span></div>
+        <p style="font-size: 18px; color: #d4d4d8; line-height: 1.5;">
+          Because RAM address <code class="ic">Byte 116</code> right next door may <strong>already belong to another variable or object</strong>. You cannot overwrite your neighbor's memory &mdash; which is why Dynamic Arrays were invented!
+        </p>
+      </div>
+    </div>
+    <div class="footer">
+      <span>Ilyas • #100DaysOfDSA</span>
+      <span>Swipe Next for The Shifting Trap &rarr; (4/11)</span>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- SLIDE 5: Deep Dive 2 — The Shifting Trap   -->
+  <!-- ========================================== -->
+  <div class="slide" style="padding: 54px 64px 48px 64px;">
+    <div class="top-bar">
+      <span class="series-tag">Deep Dive 2</span>
+      <span class="phase-tag">The Shifting Cost</span>
+    </div>
+    <div>
+      <h1 style="font-size: 44px; margin-top: 14px;">Why <code class="ic" style="font-size: 38px;">.unshift()</code> &amp; <code class="ic" style="font-size: 38px;">.shift()</code> Are <span class="v-rose">Secretly O(N)</span></h1>
+      <p class="subtitle" style="margin-top: 8px; font-size: 19px;">Items MUST stay contiguous with zero gaps. Inserting at index <code class="ic">0</code> forces <strong style="color: #fff;">EVERY</strong> other item to move!</p>
+
+      <!-- Custom SVG: Shifting Right Diagram -->
+      <svg viewBox="0 0 952 290" width="952" height="290" xmlns="http://www.w3.org/2000/svg" style="display: block; width: 100%; height: auto; margin-top: 14px;">
+        <defs>
+          <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#ef4444" />
+          </marker>
+          <marker id="arr-e2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#10b981" />
+          </marker>
+        </defs>
+        <rect x="0" y="0" width="952" height="290" rx="16" fill="#09090b" stroke="#27272a" stroke-width="1.8" />
+
+        <!-- BEFORE ROW -->
+        <text x="30" y="54" fill="#a1a1aa" font-family="'JetBrains Mono', monospace" font-size="14" font-weight="700">BEFORE:</text>
+        <rect x="132" y="24" width="136" height="58" rx="10" fill="#071930" stroke="#0070f3" stroke-width="2" />
+        <text x="200" y="60" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', monospace" font-size="22" font-weight="800">10</text>
+        <rect x="282" y="24" width="136" height="58" rx="10" fill="#071930" stroke="#0070f3" stroke-width="2" />
+        <text x="350" y="60" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', monospace" font-size="22" font-weight="800">20</text>
+        <rect x="432" y="24" width="136" height="58" rx="10" fill="#071930" stroke="#0070f3" stroke-width="2" />
+        <text x="500" y="60" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', monospace" font-size="22" font-weight="800">30</text>
+        <rect x="582" y="24" width="136" height="58" rx="10" fill="#071930" stroke="#0070f3" stroke-width="2" />
+        <text x="650" y="60" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', monospace" font-size="22" font-weight="800">40</text>
+        <rect x="732" y="24" width="136" height="58" rx="10" fill="#000000" stroke="#3f3f46" stroke-width="1.8" stroke-dasharray="5 4" />
+        <text x="800" y="60" text-anchor="middle" fill="#52525b" font-family="'JetBrains Mono', monospace" font-size="16" font-weight="700">(empty)</text>
+
+        <!-- SHIFT ARROWS -->
+        <path d="M 200 84 C 200 132, 350 116, 350 176" fill="none" stroke="#ef4444" stroke-width="2.4" marker-end="url(#arr-r)" />
+        <path d="M 350 84 C 350 132, 500 116, 500 176" fill="none" stroke="#ef4444" stroke-width="2.4" marker-end="url(#arr-r)" />
+        <path d="M 500 84 C 500 132, 650 116, 650 176" fill="none" stroke="#ef4444" stroke-width="2.4" marker-end="url(#arr-r)" />
+        <path d="M 650 84 C 650 132, 800 116, 800 176" fill="none" stroke="#ef4444" stroke-width="2.4" marker-end="url(#arr-r)" />
+
+        <!-- INSERT 5 ARROW -->
+        <rect x="30" y="106" width="136" height="30" rx="8" fill="#062219" stroke="#10b981" stroke-width="1.4" />
+        <text x="98" y="126" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', monospace" font-size="13" font-weight="700">unshift(5)</text>
+        <path d="M 166 121 Q 200 121 200 176" fill="none" stroke="#10b981" stroke-width="2.4" marker-end="url(#arr-e2)" />
+
+        <rect x="440" y="114" width="236" height="28" rx="14" fill="#220a0d" stroke="#ef4444" stroke-width="1.4" />
+        <text x="558" y="133" text-anchor="middle" fill="#f87171" font-family="'JetBrains Mono', monospace" font-size="13" font-weight="700">All N items shift right!</text>
+
+        <!-- AFTER ROW -->
+        <text x="30" y="216" fill="#a1a1aa" font-family="'JetBrains Mono', monospace" font-size="14" font-weight="700">AFTER:</text>
+        <rect x="132" y="184" width="136" height="58" rx="10" fill="#062219" stroke="#10b981" stroke-width="2.4" />
+        <text x="200" y="220" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', monospace" font-size="22" font-weight="800">5</text>
+        <rect x="282" y="184" width="136" height="58" rx="10" fill="#220a0d" stroke="#ef4444" stroke-width="1.8" />
+        <text x="350" y="220" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', monospace" font-size="22" font-weight="800">10</text>
+        <rect x="432" y="184" width="136" height="58" rx="10" fill="#220a0d" stroke="#ef4444" stroke-width="1.8" />
+        <text x="500" y="220" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', monospace" font-size="22" font-weight="800">20</text>
+        <rect x="582" y="184" width="136" height="58" rx="10" fill="#220a0d" stroke="#ef4444" stroke-width="1.8" />
+        <text x="650" y="220" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', monospace" font-size="22" font-weight="800">30</text>
+        <rect x="732" y="184" width="136" height="58" rx="10" fill="#220a0d" stroke="#ef4444" stroke-width="1.8" />
+        <text x="800" y="220" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', monospace" font-size="22" font-weight="800">40</text>
+
+        <text x="200" y="266" text-anchor="middle" fill="#71717a" font-family="'JetBrains Mono', monospace" font-size="13">[0]</text>
+        <text x="350" y="266" text-anchor="middle" fill="#71717a" font-family="'JetBrains Mono', monospace" font-size="13">[1]</text>
+        <text x="500" y="266" text-anchor="middle" fill="#71717a" font-family="'JetBrains Mono', monospace" font-size="13">[2]</text>
+        <text x="650" y="266" text-anchor="middle" fill="#71717a" font-family="'JetBrains Mono', monospace" font-size="13">[3]</text>
+        <text x="800" y="266" text-anchor="middle" fill="#71717a" font-family="'JetBrains Mono', monospace" font-size="13">[4]</text>
+      </svg>
+
+      <!-- Micro Note: What if full? -->
+      <p style="font-size: 15.5px; color: #a1a1aa; margin-top: 10px; text-align: center;">
+        <em>Note: If no <code class="ic">(empty)</code> slot exists, the Dynamic Array resizes first (next slide) &mdash; then shifts all N items!</em>
+      </p>
+
+      <!-- Hidden O(N^2) Loop Trap -->
+      <div class="v-card" style="margin-top: 12px; border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.05);">
+        <div class="v-card-title" style="color: #ef4444;"><span>⚠️ Classic Interview Trap: .unshift() Inside a Loop</span></div>
+        <pre class="code-box" style="font-size: 15px;"><code><span class="com">// ❌ TRAP: Looks like O(N), actually O(N²) because every unshift shifts!</span>
+<span class="kw">const</span> res: <span class="var">number</span>[] = [];
+<span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">0</span>; i &lt; n; i++) {
+  res.<span class="fn">unshift</span>(i); <span class="com">// 1 + 2 + 3 + ... + N shifts = O(N²)!</span>
+}
+<span class="com">// ✅ FIX: Use res.push(i) O(1) each round, then res.reverse() ONCE = O(N)!</span></code></pre>
+      </div>
+    </div>
+    <div class="footer">
+      <span>Ilyas • #100DaysOfDSA</span>
+      <span>Swipe Next for Dynamic Array Resizing &rarr; (5/11)</span>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- SLIDE 6: Deep Dive 3 — 2x Resizing Physics -->
+  <!-- ========================================== -->
+  <div class="slide" style="padding: 54px 64px 48px 64px;">
+    <div class="top-bar">
+      <span class="series-tag">Deep Dive 3</span>
+      <span class="phase-tag">Resizing Physics</span>
+    </div>
+    <div>
+      <h1 style="font-size: 44px; margin-top: 14px;">Inside <code class="ic" style="font-size: 38px;">arr.push()</code>: <span class="v-blue">The 3-Step Secret Resize</span></h1>
+      <p class="subtitle" style="margin-top: 8px; font-size: 19px;">Dynamic Arrays track <strong style="color: #fff;">length</strong> (used) vs. <strong style="color: #fff;">capacity</strong> (reserved). When full, this happens silently:</p>
+
+      <!-- Custom SVG: 4 -> 8 Doubling Resize -->
+      <svg viewBox="0 0 952 435" width="952" height="435" xmlns="http://www.w3.org/2000/svg" style="display: block; width: 100%; height: auto; margin-top: 14px;">
+        <defs>
+          <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#f59e0b" />
+          </marker>
+        </defs>
+        <rect x="0" y="0" width="952" height="435" rx="16" fill="#09090b" stroke="#27272a" stroke-width="1.8" />
+
+        <!-- OLD BLOCK (FULL!) -->
+        <text x="32" y="38" fill="#f87171" font-family="'JetBrains Mono', monospace" font-size="14" font-weight="700">OLD RAM BLOCK (length = 4, capacity = 4 &#x2192; FULL!)</text>
+        <rect x="32" y="54" width="102" height="60" rx="10" fill="#220a0d" stroke="#ef4444" stroke-width="2" />
+        <text x="83" y="92" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', monospace" font-size="22" font-weight="800">10</text>
+        <rect x="144" y="54" width="102" height="60" rx="10" fill="#220a0d" stroke="#ef4444" stroke-width="2" />
+        <text x="195" y="92" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', monospace" font-size="22" font-weight="800">20</text>
+        <rect x="256" y="54" width="102" height="60" rx="10" fill="#220a0d" stroke="#ef4444" stroke-width="2" />
+        <text x="307" y="92" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', monospace" font-size="22" font-weight="800">30</text>
+        <rect x="368" y="54" width="102" height="60" rx="10" fill="#220a0d" stroke="#ef4444" stroke-width="2" />
+        <text x="419" y="92" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', monospace" font-size="22" font-weight="800">40</text>
+
+        <!-- Push 50 Callout -->
+        <rect x="510" y="56" width="410" height="56" rx="12" fill="#1f1606" stroke="#f59e0b" stroke-width="1.8" />
+        <text x="715" y="80" text-anchor="middle" fill="#fbbf24" font-family="'JetBrains Mono', monospace" font-size="15.5" font-weight="800">arr.push(50) called while FULL!</text>
+        <text x="715" y="102" text-anchor="middle" fill="#d4d4d8" font-family="'Plus Jakarta Sans', sans-serif" font-size="13.5">Triggers 3-step resize &amp; copy (O(N) spike)</text>
+
+        <!-- COPY ARROWS DOWN -->
+        <line x1="83" y1="118" x2="83" y2="220" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="5 4" marker-end="url(#arr-a)" />
+        <line x1="195" y1="118" x2="195" y2="220" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="5 4" marker-end="url(#arr-a)" />
+        <line x1="307" y1="118" x2="307" y2="220" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="5 4" marker-end="url(#arr-a)" />
+        <line x1="419" y1="118" x2="419" y2="220" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="5 4" marker-end="url(#arr-a)" />
+
+        <rect x="128" y="156" width="246" height="30" rx="15" fill="#1f1606" stroke="#f59e0b" stroke-width="1.4" />
+        <text x="251" y="176" text-anchor="middle" fill="#fbbf24" font-family="'JetBrains Mono', monospace" font-size="13" font-weight="700">Step 2: Copy all 4 items</text>
+
+        <!-- NEW BLOCK (2x CAPACITY = 8!) -->
+        <text x="480" y="212" fill="#34d399" font-family="'JetBrains Mono', monospace" font-size="14" font-weight="700">Step 1: Allocate 2&#x00D7; RAM Block (8 slots!)</text>
+        <rect x="32" y="228" width="102" height="60" rx="10" fill="#071930" stroke="#0070f3" stroke-width="2" />
+        <text x="83" y="266" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', monospace" font-size="22" font-weight="800">10</text>
+        <rect x="144" y="228" width="102" height="60" rx="10" fill="#071930" stroke="#0070f3" stroke-width="2" />
+        <text x="195" y="266" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', monospace" font-size="22" font-weight="800">20</text>
+        <rect x="256" y="228" width="102" height="60" rx="10" fill="#071930" stroke="#0070f3" stroke-width="2" />
+        <text x="307" y="266" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', monospace" font-size="22" font-weight="800">30</text>
+        <rect x="368" y="228" width="102" height="60" rx="10" fill="#071930" stroke="#0070f3" stroke-width="2" />
+        <text x="419" y="266" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', monospace" font-size="22" font-weight="800">40</text>
+
+        <!-- New item 50 -->
+        <rect x="480" y="228" width="102" height="60" rx="10" fill="#062219" stroke="#10b981" stroke-width="2.5" />
+        <text x="531" y="266" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', monospace" font-size="22" font-weight="800">50</text>
+
+        <!-- 3 Spare Empty Slots -->
+        <rect x="592" y="228" width="102" height="60" rx="10" fill="#000000" stroke="#3f3f46" stroke-width="1.6" stroke-dasharray="5 4" />
+        <text x="643" y="264" text-anchor="middle" fill="#52525b" font-family="'JetBrains Mono', monospace" font-size="14">spare</text>
+        <rect x="704" y="228" width="102" height="60" rx="10" fill="#000000" stroke="#3f3f46" stroke-width="1.6" stroke-dasharray="5 4" />
+        <text x="755" y="264" text-anchor="middle" fill="#52525b" font-family="'JetBrains Mono', monospace" font-size="14">spare</text>
+        <rect x="816" y="228" width="102" height="60" rx="10" fill="#000000" stroke="#3f3f46" stroke-width="1.6" stroke-dasharray="5 4" />
+        <text x="867" y="264" text-anchor="middle" fill="#52525b" font-family="'JetBrains Mono', monospace" font-size="14">spare</text>
+
+        <!-- Step 3 Summary Bar -->
+        <rect x="32" y="316" width="888" height="92" rx="12" fill="#000000" stroke="#27272a" stroke-width="1.4" />
+        <text x="54" y="348" fill="#ffffff" font-family="'Plus Jakarta Sans', sans-serif" font-size="16.5" font-weight="700">Step 3: Free the old 4-slot block &amp; insert 50 into index 4!</text>
+        <text x="54" y="378" fill="#a1a1aa" font-family="'JetBrains Mono', monospace" font-size="14.5">Now pushes #6, #7, #8 are <tspan fill="#34d399" font-weight="700">instant O(1)</tspan> into the spare slots (zero copying)!</text>
+      </svg>
+
+      <!-- Quick Note (Time + Space Callback to Day 3!) -->
+      <div class="v-card" style="margin-top: 14px; padding: 16px 22px;">
+        <div class="v-card-title" style="font-size: 17.5px; margin-bottom: 6px;"><span>📊 Push Timeline &amp; Space Complexity (Day 3 Callback!)</span></div>
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 15px; color: #d4d4d8; line-height: 1.65;">
+          <div>• <strong style="color: #fff;">Time:</strong> Push #1..#4 &rarr; <span class="v-emerald">O(1)</span> | Push #5 &rarr; <span class="v-amber">O(N) resize</span> | Push #6..#8 &rarr; <span class="v-emerald">O(1)</span></div>
+          <div>• <strong style="color: #fff;">Space:</strong> Spare slots (&le; 2N) &amp; brief 3N peak while copying &rarr; <span class="v-blue">O(N) Space</span>!</div>
+        </div>
+      </div>
+    </div>
+    <div class="footer">
+      <span>Ilyas • #100DaysOfDSA</span>
+      <span>Swipe Next: Why Double Instead of +1? &rarr; (6/11)</span>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- SLIDE 7: Why 2x Doubling = Amortized O(1)  -->
+  <!-- ========================================== -->
+  <div class="slide">
+    <div class="top-bar">
+      <span class="series-tag">First-Principles Math</span>
+      <span class="phase-tag">Amortized O(1)</span>
+    </div>
+    <div>
+      <h1 style="font-size: 46px;">Why Double (<span class="v-emerald">2&times;</span>) Instead of <span class="v-rose">Growing by +1?</span></h1>
+      <p class="subtitle">Compare total copy operations when pushing <strong style="color: #fff;">N</strong> items one by one:</p>
+
+      <!-- Bad Strategy: +1 -->
+      <div class="v-card" style="border-color: rgba(239, 68, 68, 0.4);">
+        <div class="v-card-title">
+          <span class="v-rose">❌ Growing by +1 Every Push</span>
+          <span class="tree-badge badge-rose">O(N&sup2;) Total!</span>
+        </div>
+        <p style="font-size: 18.5px; color: #d4d4d8; line-height: 1.55;">
+          Every single push forces a full resize &amp; copy of all previous elements:
+        </p>
+        <pre class="code-box" style="font-size: 16px;"><code>Total copies = 1 + 2 + 3 + ... + (N - 1) = N(N - 1) / 2 = <span class="v-rose">O(N²)</span>
+Average cost per push = O(N²) / N = <span class="v-rose">O(N) per push!</span> (Disaster!)</code></pre>
+      </div>
+
+      <!-- Good Strategy: 2x Doubling -->
+      <div class="v-card" style="margin-top: 16px; border-color: rgba(16, 185, 129, 0.45);">
+        <div class="v-card-title">
+          <span class="v-emerald">✅ Doubling (2&times;) When Full</span>
+          <span class="tree-badge badge-emerald">O(1) Amortized!</span>
+        </div>
+        <p style="font-size: 18.5px; color: #d4d4d8; line-height: 1.55;">
+          Resizes happen exponentially less often (only at powers of 2: 1, 2, 4, 8, ...):
+        </p>
+        <pre class="code-box" style="font-size: 15.5px;"><code>Total copies = 1 + 2 + 4 + 8 + ... + N/2 <span class="v-emerald">&lt; N</span> (Geometric Series!)
+<span class="com">// Concrete Example (N = 8): 1 + 2 + 4 = 7 copies (&lt; 8!)</span>
+Total work for N pushes = N writes + (&lt; N) copies = <span class="v-emerald">&lt; 2N ops</span>
+Average cost per push = 2N / N = 2 ops &rarr; <span class="v-emerald">O(1) Amortized!</span></code></pre>
+      </div>
+
+      <!-- Intuition Metaphor -->
+      <div class="v-card" style="margin-top: 16px; border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.05);">
+        <div class="v-card-title" style="color: #f59e0b;"><span>💡 The Rent Metaphor for Amortized Analysis</span></div>
+        <p style="font-size: 18px; color: #d4d4d8; line-height: 1.5;">
+          It's like paying <strong>$100 rent once every 100 days</strong>: Day 100 has a big spike (O(N)), but spread across all 100 days, your true average cost is still just <strong>$1/day (O(1) Amortized)</strong>!
+        </p>
+      </div>
+    </div>
+    <div class="footer">
+      <span>Ilyas • #100DaysOfDSA</span>
+      <span>Swipe Next for Java vs. TypeScript Reality &rarr; (7/11)</span>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- SLIDE 8: Polyglot — Java vs TypeScript     -->
+  <!-- ========================================== -->
+  <div class="slide">
+    <div class="top-bar">
+      <span class="series-tag">Bonus • Advanced</span>
+      <span class="phase-tag" style="background: rgba(168, 85, 247, 0.14); color: #c084fc; border-color: rgba(168, 85, 247, 0.35);">Senior Deep Dive</span>
+    </div>
+    <div>
+      <h1 style="font-size: 46px;">Arrays in <span class="v-blue">Java vs. TypeScript</span> (Under the Hood)</h1>
+      <p class="subtitle">Optional runtime internals that impress senior interviewers (no need to memorize on Day 4!):</p>
+
+      <!-- Java -->
+      <div class="v-card">
+        <div class="v-card-title">
+          <span>☕ Java: Explicit Choice (<code class="ic">int[]</code> vs. <code class="ic">ArrayList</code>)</span>
+          <span class="tree-badge badge-amber">1.5&times; Growth</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 10px; font-size: 17.5px; color: #d4d4d8; line-height: 1.5; margin-top: 6px;">
+          <div>• <code class="ic">int[]</code> stores raw 4-byte primitives contiguously (fastest possible CPU cache locality).</div>
+          <div>• <code class="ic">ArrayList&lt;Integer&gt;</code> grows by <strong class="v-amber">1.5&times;</strong> (<code class="ic">oldCap + (oldCap &gt;&gt; 1)</code>) to save RAM while keeping Amortized O(1).</div>
+          <div>• <strong style="color: #34d399;">Pro Tip:</strong> If you know the size upfront, pre-size it with <code class="ic">new ArrayList&lt;&gt;(10000)</code> to eliminate resize spikes!</div>
+        </div>
+      </div>
+
+      <!-- TypeScript / V8 -->
+      <div class="v-card" style="margin-top: 18px;">
+        <div class="v-card-title">
+          <span>💻 TypeScript / JS: V8 Engine Optimization</span>
+          <span class="tree-badge badge-blue">PACKED Arrays</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 10px; font-size: 17.5px; color: #d4d4d8; line-height: 1.5; margin-top: 6px;">
+          <div>• Homogeneous <code class="ic">number[]</code> is optimized by V8 (<code class="ic">PACKED_SMI_ELEMENTS</code>) as a fast contiguous Dynamic Array!</div>
+          <div>• <strong class="v-rose">⚠️ V8 De-optimization Trap:</strong> Mixing types (<code class="ic">[1, "hi", {}]</code>) or creating sparse holes (<code class="ic">arr[10000] = 5</code>) downgrades your array from contiguous RAM into a slower hash-map/dictionary mode!</div>
+          <div>• Need guaranteed fixed contiguous bytes? Use <code class="ic">Int32Array</code> / <code class="ic">Float64Array</code>.</div>
+        </div>
+      </div>
+    </div>
+    <div class="footer">
+      <span>Ilyas • #100DaysOfDSA</span>
+      <span>Swipe Next for Live Code Walkthrough &rarr; (8/11)</span>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- SLIDE 9: 🔥 Live Walkthrough — DynamicArray -->
+  <!-- ========================================== -->
+  <div class="slide">
+    <div class="top-bar">
+      <span class="series-tag">Putting It All Together</span>
+      <span class="phase-tag">Live Code</span>
+    </div>
+    <div>
+      <h1 style="font-size: 44px; margin-top: 14px;">Live Walkthrough: <span class="v-blue">Build a DynamicArray</span></h1>
+      <p class="subtitle" style="margin-top: 6px; font-size: 18.5px;">Wrapping a fixed <code class="ic">Int32Array</code> with automatic 2&times; doubling:</p>
+
+      <pre class="code-box" style="font-size: 14.5px; line-height: 1.4; padding: 13px 16px; margin-top: 12px;"><code><span class="kw">class</span> <span class="fn">DynamicArray</span> {
+  <span class="kw">private</span> data: <span class="var">Int32Array</span>;
+  <span class="kw">private</span> length = <span class="num">0</span>;
+  <span class="kw">private</span> capacity = <span class="num">2</span>;
+
+  <span class="kw">constructor</span>() { <span class="kw">this</span>.data = <span class="kw">new</span> <span class="fn">Int32Array</span>(<span class="kw">this</span>.capacity); }
+
+  <span class="fn">push</span>(val: <span class="var">number</span>): <span class="var">void</span> {
+    <span class="kw">if</span> (<span class="kw">this</span>.length === <span class="kw">this</span>.capacity) <span class="kw">this</span>.<span class="fn">resize</span>(); <span class="com">// Full! Double it</span>
+    <span class="kw">this</span>.data[<span class="kw">this</span>.length++] = val;                   <span class="com">// O(1) write</span>
+  }
+
+  <span class="kw">private</span> <span class="fn">resize</span>(): <span class="var">void</span> {
+    <span class="kw">this</span>.capacity *= <span class="num">2</span>;
+    <span class="kw">const</span> next = <span class="kw">new</span> <span class="fn">Int32Array</span>(<span class="kw">this</span>.capacity);       <span class="com">// New contiguous RAM</span>
+    <span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">0</span>; i &lt; <span class="kw">this</span>.length; i++) next[i] = <span class="kw">this</span>.data[i];
+    <span class="kw">this</span>.data = next;                                 <span class="com">// Swap pointer</span>
+  }
+}</code></pre>
+
+      <div class="v-card" style="padding: 15px 20px; margin-top: 12px;">
+        <div class="v-card-title" style="font-size: 17.5px; margin-bottom: 6px;"><span>🧠 Step-by-Step Trace: Pushing 10, 20, 30</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px; font-family: 'JetBrains Mono', monospace; font-size: 14.5px; color: #d4d4d8;">
+          <div>• <strong class="v-emerald">push(10):</strong> len=0 &lt; cap=2 &rarr; <code class="ic">[10, _]</code> &nbsp;(O(1) write)</div>
+          <div>• <strong class="v-emerald">push(20):</strong> len=1 &lt; cap=2 &rarr; <code class="ic">[10, 20]</code> (O(1) write — now FULL!)</div>
+          <div>• <strong class="v-amber">push(30):</strong> len=2 === cap=2 &rarr; <strong>resize(cap=4)</strong>, copy 10,20 &rarr; <code class="ic">[10, 20, 30, _]</code></div>
+        </div>
+      </div>
+    </div>
+    <div class="footer">
+      <span>Ilyas • #100DaysOfDSA</span>
+      <span>Swipe Next to Test Your Skills &rarr; (9/11)</span>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- SLIDE 10: Interactive 3-Code Array Quiz    -->
+  <!-- ========================================== -->
+  <div class="slide">
+    <div class="top-bar">
+      <span class="series-tag">Practice Time</span>
+      <span class="phase-tag" style="background: rgba(245, 158, 11, 0.12); color: #f59e0b; border-color: rgba(245, 158, 11, 0.3);">Test Your Skills</span>
+    </div>
+    <div>
+      <h1 style="font-size: 44px; margin-top: 14px;">Put It to Work: <span class="v-amber">3 Array Puzzles</span></h1>
+      <p class="subtitle" style="margin-top: 6px; font-size: 18.5px;">Calculate the <strong style="color: #fff;">Time Complexity</strong> of each snippet using RAM &amp; resizing physics:</p>
+
+      <div class="puzzle-stack">
+        <!-- Puzzle 1 -->
+        <div class="puzzle-card">
+          <div class="puzzle-header">
+            <span class="puzzle-tag">🧩 Puzzle 1: Index Jump vs. Value Search</span>
+            <span class="puzzle-q">Q1: Time Complexity?</span>
+          </div>
+          <pre class="code-box" style="margin: 0; padding: 9px 14px; font-size: 14.5px; line-height: 1.38;"><code><span class="kw">function</span> <span class="fn">check</span>(arr: <span class="var">number</span>[], target: <span class="var">number</span>): <span class="var">boolean</span> {
+  <span class="kw">const</span> first = arr[<span class="num">0</span>];
+  <span class="kw">const</span> last = arr[arr.length - <span class="num">1</span>];
+  <span class="kw">return</span> arr.<span class="fn">includes</span>(target) &amp;&amp; first !== last;
+}</code></pre>
+        </div>
+
+        <!-- Puzzle 2 -->
+        <div class="puzzle-card">
+          <div class="puzzle-header">
+            <span class="puzzle-tag">🧩 Puzzle 2: The Reverse-Build Trap</span>
+            <span class="puzzle-q">Q2: Time Complexity?</span>
+          </div>
+          <pre class="code-box" style="margin: 0; padding: 9px 14px; font-size: 14.5px; line-height: 1.38;"><code><span class="kw">function</span> <span class="fn">reverseBuild</span>(nums: <span class="var">number</span>[]): <span class="var">number</span>[] {
+  <span class="kw">const</span> out: <span class="var">number</span>[] = [];
+  <span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">0</span>; i &lt; nums.length; i++) {
+    out.<span class="fn">unshift</span>(nums[i]);
+  }
+  <span class="kw">return</span> out;
+}</code></pre>
+        </div>
+
+        <!-- Puzzle 3 (Bonus Boss Level) -->
+        <div class="puzzle-card" style="border-color: rgba(239, 68, 68, 0.35);">
+          <div class="puzzle-header">
+            <span class="puzzle-tag" style="color: #ef4444;">
+              <span>🧩 Puzzle 3: The +10 Resize Strategy</span>
+              <span class="boss-badge">Bonus Boss Level</span>
+            </span>
+            <span class="puzzle-q" style="color: #ef4444;">Q3: Total Time for N pushes?</span>
+          </div>
+          <pre class="code-box" style="margin: 0; padding: 9px 14px; font-size: 14.5px; line-height: 1.38;"><code><span class="com">// Imagine a DynamicArray that grows by +10 slots (NOT 2x!)</span>
+<span class="com">// whenever full: capacity = 10 &rarr; 20 &rarr; 30 &rarr; ... &rarr; N.</span>
+<span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">0</span>; i &lt; n; i++) {
+  customArr.<span class="fn">push</span>(i);
+}
+<span class="com">// Hint: Total copies = 10 + 20 + 30 + ... + (N - 10)!</span></code></pre>
+        </div>
+      </div>
+
+      <!-- CTA Box -->
+      <div class="v-card" style="margin-top: 12px; padding: 13px 20px; text-align: center; border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.05);">
+        <p style="font-size: 17.5px; color: #f59e0b; font-weight: 700;">
+          💬 Drop your 3 answers in the comments: 1: O(?), 2: O(?), 3: O(?)
+        </p>
+      </div>
+    </div>
+    <div class="footer">
+      <span>Ilyas • #100DaysOfDSA</span>
+      <span>Swipe for GitHub Solutions &amp; Code &rarr; (10/11)</span>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- SLIDE 11: Outro & Evergreen CTA            -->
+  <!-- ========================================== -->
+  <div class="slide">
+    <div class="top-bar">
+      <span class="series-tag">Day 04 Complete</span>
+      <span class="phase-tag">Get The Solutions</span>
+    </div>
+    <div>
+      <h1 style="font-size: 48px;">Master Computer Science <span class="v-blue">From First Principles</span></h1>
+      <p class="subtitle">Complete mathematical proofs, shifting traces, and custom DynamicArray code are free on GitHub.</p>
+
+      <!-- Card 1 -->
+      <div class="v-card">
+        <div class="v-card-title"><span>📘 Official Proofs Document: quiz_solutions.pdf</span></div>
+        <p style="font-size: 19px; color: #a1a1aa; line-height: 1.5;">
+          Get the full shifting proof, linear scan breakdown, and the <strong style="color: #fff;">Bonus Boss Level</strong> arithmetic vs. geometric resize proof (<strong style="color: #fff;">10 + 20 + ... + (N - 10)</strong>) on GitHub.
+        </p>
+      </div>
+
+      <!-- Card 2 -->
+      <div class="v-card" style="margin-top: 18px;">
+        <div class="v-card-title"><span>💻 Dual Implementation: TypeScript &amp; Java</span></div>
+        <p style="font-size: 19px; color: #a1a1aa; line-height: 1.5;">
+          Includes our custom <code class="ic">DynamicArray</code> built from scratch + live resize benchmarks in both TypeScript and Java:
+        </p>
+        <div style="margin-top: 10px; font-family: 'JetBrains Mono', monospace; font-size: 18px; color: #0070f3;">
+          &rarr; github.com/milyasbpa/100-days-of-dsa
+        </div>
+      </div>
+
+      <!-- Card 3 (Evergreen CTA) -->
+      <div class="v-card" style="margin-top: 18px; border-color: rgba(0, 112, 243, 0.4); background: rgba(0, 112, 243, 0.05);">
+        <div class="v-card-title" style="color: #0070f3;"><span>🚀 Follow the #100DaysOfDSA Journey</span></div>
+        <p style="font-size: 19px; color: #d4d4d8; line-height: 1.5;">
+          Found this breakdown helpful? <strong>Save</strong> this carousel for your next coding interview, <strong>repost</strong> to help a fellow developer, and <strong>follow</strong> for daily DSA &amp; system fundamentals from first principles!
+        </p>
+      </div>
+    </div>
+    <div class="footer">
+      <span>Ilyas • #100DaysOfDSA</span>
+      <span>Save • Repost • Follow (11/11)</span>
+    </div>
+  </div>
+
+</body>
+</html>
